@@ -70,6 +70,8 @@ if [[ "$IMAGE_FAMILY" == "Alpine" ]]; then
         -s '^[\s#]*(LoadModule mpm_prefork_module.*)' -r '#$1' \
         -s '^[\s#]*(LoadModule mpm_event_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule deflate_module.*)' -r '$1' \
+        -s '^[\s#]*(LoadModule filter_module.*)' -r '$1' \
+        -s '^[\s#]*(LoadModule asis_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule rewrite_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule logio_module.*)' -r '$1' \
         -s '^[\s#]*(LoadModule slotmem_shm_module.*)' -r '$1' \

@@ -24,6 +24,31 @@ if [[ "$IMAGE_FAMILY" == "RedHat" ]] || [[ "$IMAGE_FAMILY" == "Alpine" ]]; then
     ln -sf /opt/docker/etc/nginx/nginx.conf /etc/nginx/nginx.conf
 fi
 
+# Enable compression modules when the image provides them.
+mkdir -p /etc/nginx/modules-enabled
+
+register_nginx_module() {
+    local module_file="$1"
+    local config_file="$2"
+
+    if [[ -f "$module_file" ]]; then
+        echo "load_module $module_file;" > "/etc/nginx/modules-enabled/$config_file"
+    fi
+}
+
+register_nginx_module /etc/nginx/modules/ngx_http_brotli_filter_module.so 10-brotli-filter.conf
+register_nginx_module /etc/nginx/modules/ngx_http_brotli_static_module.so 11-brotli-static.conf
+register_nginx_module /etc/nginx/modules/ngx_http_zstd_filter_module.so 20-zstd-filter.conf
+register_nginx_module /etc/nginx/modules/ngx_http_zstd_static_module.so 21-zstd-static.conf
+register_nginx_module /usr/lib/nginx/modules/ngx_http_brotli_filter_module.so 10-brotli-filter.conf
+register_nginx_module /usr/lib/nginx/modules/ngx_http_brotli_static_module.so 11-brotli-static.conf
+register_nginx_module /usr/lib/nginx/modules/ngx_http_zstd_filter_module.so 20-zstd-filter.conf
+register_nginx_module /usr/lib/nginx/modules/ngx_http_zstd_static_module.so 21-zstd-static.conf
+
+if ! grep -q '/etc/nginx/modules-enabled/\*.conf' /etc/nginx/nginx.conf; then
+    sed -i '1i include /etc/nginx/modules-enabled/*.conf;' /etc/nginx/nginx.conf
+fi
+
 # Clear log dir
 rm -rf /var/lib/nginx/logs
 mkdir -p /var/lib/nginx/logs
