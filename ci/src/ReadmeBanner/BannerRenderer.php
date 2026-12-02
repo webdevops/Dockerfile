@@ -318,7 +318,8 @@ final class BannerRenderer
         $previous = null;
         foreach ($this->matrix->releases($suffix) as $version => $release) {
             if ($release === $previous) {
-                $ranges[$release][array_key_last($ranges[$release])][1] = (string)$version;
+                $last = array_key_last($ranges[$release]);
+                $ranges[$release][$last] = [$ranges[$release][$last][0], (string)$version];
             } else {
                 $ranges[$release][] = [(string)$version, (string)$version];
             }

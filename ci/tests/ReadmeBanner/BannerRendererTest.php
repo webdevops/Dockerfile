@@ -67,6 +67,19 @@ final class BannerRendererTest extends TestCase
         self::assertStringContainsString('Base OS: no suffix for Debian bookworm, -alpine for Alpine.', $this->render('light', matrix: $matrix));
     }
 
+    public function testReleaseNotesGroupConsecutiveVersions(): void
+    {
+        $matrix = new ImageMatrix([
+            ...$this->images(),
+            ['image' => 'php', 'tag' => '8.3', 'from' => 'php:8.3-fpm-bookworm'],
+            ['image' => 'php', 'tag' => '8.6', 'from' => 'php:8.6-fpm-trixie'],
+            ['image' => 'php', 'tag' => '8.7', 'from' => 'php:8.7-fpm-trixie'],
+            ['image' => 'php', 'tag' => '8.8', 'from' => 'php:8.8-fpm-trixie'],
+        ], self::PLATFORMS);
+
+        self::assertStringContainsString('Debian (bookworm: 8.3–8.4; trixie: 8.5–8.8)', $this->render('light', matrix: $matrix));
+    }
+
     public function testThemesUseTheirColors(): void
     {
         self::assertStringContainsString('fill="' . BannerRenderer::THEMES['light']['background'] . '"', $this->render('light'));
