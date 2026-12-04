@@ -1,3 +1,35 @@
+IMAGE_FAMILY=$(docker-image-info family)
+
+enable_apache_module() {
+    local module="$1"
+
+    module="${module//-/_}"
+    module="${module%_module}"
+
+    if [[ -z "$module" ]]; then
+        return
+    fi
+
+    if [[ "$IMAGE_FAMILY" == "Debian" ]]; then
+        a2enmod "$module"
+        return
+    fi
+
+    if [[ "$IMAGE_FAMILY" == "Alpine" ]]; then
+        go-replace --mode=line --regex --regex-backrefs \
+            -s "^[\\s#]*(LoadModule ${module}_module.*)" -r '$1' \
+            --  /etc/apache2/httpd.conf \
+                /etc/apache2/conf.d/*.conf
+    fi
+}
+
+APACHE_MODULES_ENABLE="${APACHE_MODULES_ENABLE:-}"
+APACHE_MODULES_ENABLE="${APACHE_MODULES_ENABLE//,/ }"
+
+for APACHE_MODULE in $APACHE_MODULES_ENABLE; do
+    enable_apache_module "$APACHE_MODULE"
+done
+
 # Replace markers
 go-replace \
     -s "<DOCUMENT_INDEX>" -r "$WEB_DOCUMENT_INDEX" \

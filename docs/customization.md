@@ -341,6 +341,64 @@ docker compose exec app supervisorctl status
 docker compose exec app supervisorctl restart nginx:nginxd
 ```
 
+## Compression
+
+The web servers contain the modules for gzip, Brotli and Zstandard. No image enables compression for any content type: the modules are loaded, but there is no `SetOutputFilter`, `AddOutputFilterByType`, `gzip on`, `brotli on` or `zstd on` in the default configuration. You switch compression on in your own configuration.
+
+| Image | Modules |
+| --- | --- |
+| `php-nginx`, `php-nginx-dev` | `ngx_http_gzip_module` (built in), dynamic modules `ngx_http_brotli_filter_module`, `ngx_http_brotli_static_module` ([`google/ngx_brotli`](https://github.com/google/ngx_brotli)), `ngx_http_zstd_filter_module` and `ngx_http_zstd_static_module` ([`tokers/zstd-nginx-module`](https://github.com/tokers/zstd-nginx-module)) |
+| `php-apache`, `php-apache-dev` | `deflate_module`, `brotli_module`, `zstd_module` ([`nono303/mod_zstd`](https://github.com/nono303/mod_zstd), built against the system `libzstd`; its license is in `/usr/share/doc/mod_zstd/LICENSE`) |
+
+`php`, `php-nginx` and `php-apache` also contain the PHP extensions `brotli`, `zstd` and `zlib`, see [PHP extensions](images/php.md#php-extensions).
+
+Which nginx modules load is controlled by `NGINX_MODULES_ENABLE`, which Apache modules are enabled in addition by `APACHE_MODULES_ENABLE`, see [Web server](environment-variables.md#web-server).
+
+### Nginx
+
+Put the directives into a file in `/opt/docker/etc/nginx/vhost.common.d/` (server level) or `conf.d/` (`http` level), see [Nginx](#nginx).:
+
+```nginx
+gzip on;
+gzip_comp_level 4;
+gzip_types text/plain text/css application/javascript application/json;
+gzip_vary on;
+
+brotli on;
+brotli_comp_level 4;
+brotli_types text/plain text/css application/javascript application/json;
+
+zstd on;
+zstd_comp_level 3;
+zstd_types text/plain text/css application/javascript application/json;
+```
+
+### Apache
+
+Apache does not choose between the encodings itself. The example offers Brotli first, then Zstandard, then gzip, depending on the `Accept-Encoding` header of the request. Put it into a file in `/opt/docker/etc/httpd/vhost.common.d/` and change the `Content_Type` pattern, which only matches `text/plain` here:
+
+```apache
+SetEnvIfNoCase Accept-Encoding "(^|[,[:space:]])br([,[:space:]]|$)" accepts_br=1
+SetEnvIfNoCase Accept-Encoding "(^|[,[:space:]])zstd([,[:space:]]|$)" accepts_zstd=1
+SetEnvIfNoCase Accept-Encoding "(^|[,[:space:]])gzip([,[:space:]]|$)" accepts_gzip=1
+SetEnvIfNoCase Accept-Encoding "(^|[,[:space:]])(br|zstd)([,[:space:]]|$)" no-gzip=1
+
+BrotliCompressionQuality 4
+DeflateCompressionLevel 4
+ZstdCompressionLevel 3
+ZstdAlterETag AddSuffix
+
+FilterDeclare ACCEPT_ENCODING_COMPRESS CONTENT_SET
+FilterProvider ACCEPT_ENCODING_COMPRESS BROTLI_COMPRESS "%{Content_Type} =~ m#^text/plain#i && env('accepts_br') == '1'"
+FilterProtocol ACCEPT_ENCODING_COMPRESS BROTLI_COMPRESS change=yes;byteranges=no
+FilterProvider ACCEPT_ENCODING_COMPRESS ZSTD_COMPRESS "%{Content_Type} =~ m#^text/plain#i && env('accepts_br') != '1' && env('accepts_zstd') == '1'"
+FilterProtocol ACCEPT_ENCODING_COMPRESS ZSTD_COMPRESS change=yes;byteranges=no
+FilterProvider ACCEPT_ENCODING_COMPRESS DEFLATE "%{Content_Type} =~ m#^text/plain#i && env('accepts_br') != '1' && env('accepts_zstd') != '1' && env('accepts_gzip') == '1'"
+FilterProtocol ACCEPT_ENCODING_COMPRESS DEFLATE change=yes;byteranges=no
+FilterChain ACCEPT_ENCODING_COMPRESS
+Header append Vary Accept-Encoding env=!dont-vary
+```
+
 ## Locales
 
 | Image | Locales |
