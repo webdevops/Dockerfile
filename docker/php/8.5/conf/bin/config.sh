@@ -21,8 +21,8 @@ function rootCheck() {
 function createDockerStdoutStderr() {
     # the hook 04-log-files.sh of the entrypoint says where the logs go, and falls back to the container log where the
     # files cannot be written
-    ln -f -s "${LOG_STDOUT:-/proc/$$/fd/1}" /docker.stdout
-    ln -f -s "${LOG_STDERR:-/proc/$$/fd/2}" /docker.stderr
+    ln -f -n -s "${LOG_STDOUT:-/proc/$$/fd/1}" /docker.stdout
+    ln -f -n -s "${LOG_STDERR:-/proc/$$/fd/2}" /docker.stderr
 }
 ###
  # Include script directory text inside a file

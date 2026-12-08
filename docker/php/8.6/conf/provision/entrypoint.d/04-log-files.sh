@@ -17,9 +17,9 @@ for LOG_VARIABLE in LOG_STDOUT LOG_STDERR; do
     if [[ -d "$LOG_FILE" || ! -w "$LOG_FILE" ]]; then
         echo "Cannot write to $LOG_FILE of $LOG_VARIABLE: its logs stay in the container log" >&2
         if [[ "$LOG_VARIABLE" == LOG_STDOUT ]]; then
-            ln -f -s "/proc/$$/fd/1" /docker.stdout
+            ln -f -n -s "/proc/$$/fd/1" /docker.stdout
         else
-            ln -f -s "/proc/$$/fd/2" /docker.stderr
+            ln -f -n -s "/proc/$$/fd/2" /docker.stderr
         fi
     else
         echo "Logs of $LOG_VARIABLE go to $LOG_FILE"
