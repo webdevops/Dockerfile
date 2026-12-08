@@ -120,6 +120,7 @@ trait ContainerEnvironmentChecks
         }, 25, 3);
     }
 
+    /**
      * /docker.stdout and /docker.stderr, where the services of the image write their logs, point to the files of
      * LOG_STDOUT and LOG_STDERR.
      */
