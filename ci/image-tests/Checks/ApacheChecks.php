@@ -20,6 +20,7 @@ trait ApacheChecks
 {
     use PiPageChecks;
     use TlsCertificateChecks;
+    use TlsProtocolChecks;
 
     /**
      * Modules that Apache loads, with the event MPM and PHP-FPM through proxy_fcgi
