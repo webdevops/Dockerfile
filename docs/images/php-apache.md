@@ -20,7 +20,7 @@ services:
       - ./:/app
 ```
 
-Ports: `80` (HTTP) and `443` (HTTPS). HTTPS uses a self-signed certificate for `*.vm` that every build of the image creates anew, valid for ten years. To use your own certificate, see [Configuration files](../customization.md#configuration-files).
+Ports: `80` (HTTP) and `443` (HTTPS). HTTPS uses a self-signed certificate for `*.vm` that every build of the image creates anew, valid for ten years. To use your own certificate, see [Configuration files](../customization.md#configuration-files). HTTPS speaks TLS 1.2 and 1.3, not older versions. With OpenSSL 3.5, in the Alpine images and in the Debian images from PHP 8.6 on, TLS 1.3 uses the hybrid post-quantum key exchange `X25519MLKEM768` with clients that offer it, as current browsers and curl do; the Debian images of PHP 8.2 to 8.5 have OpenSSL 3.0, which does not support it.
 
 ## Services
 

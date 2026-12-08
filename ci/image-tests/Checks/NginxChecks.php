@@ -18,6 +18,7 @@ trait NginxChecks
 {
     use PiPageChecks;
     use TlsCertificateChecks;
+    use TlsProtocolChecks;
 
     /**
      * @return array<string, array{string}>
