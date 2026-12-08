@@ -20,7 +20,7 @@ trait TlsProtocolChecks
     public function testWebServerSpeaksTls13WithThePostQuantumKeyExchange(): void
     {
         $output = $this->eventuallyTlsOutput(self::TLS_CLIENT . ' -tls1_3');
-        self::assertMatchesRegularExpression('/Protocol *: TLSv1\.3/', $output);
+        self::assertMatchesRegularExpression('/^New, TLSv1\.3, Cipher is /m', $output);
         if (!str_contains($this->stdout('openssl list -kem-algorithms'), 'X25519MLKEM768')) {
             // OpenSSL 3.0 of Debian 12 has no ML-KEM
             return;
@@ -31,7 +31,7 @@ trait TlsProtocolChecks
 
     public function testWebServerSpeaksTls12(): void
     {
-        self::assertMatchesRegularExpression('/Protocol *: TLSv1\.2/', $this->eventuallyTlsOutput(self::TLS_CLIENT . ' -tls1_2'));
+        self::assertMatchesRegularExpression('/^New, TLSv1\.2, Cipher is /m', $this->eventuallyTlsOutput(self::TLS_CLIENT . ' -tls1_2'));
     }
 
     /**
