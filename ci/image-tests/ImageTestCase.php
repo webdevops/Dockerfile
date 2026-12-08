@@ -689,13 +689,17 @@ abstract class ImageTestCase extends TestCase
         self::assertSame('403', $this->statusCode('http://localhost' . substr($file, 4), container: $container));
         $request = '#"GET ' . preg_quote(substr($file, 4), '#') . ' HTTP/1\.1" 403 #';
         $error = sprintf($errorPattern, preg_quote(basename($file), '#'));
-        $this->eventually(function () use ($container, $request, $error): void {
-            [$stdout, $stderr] = $container->logStreams();
-            self::assertMatchesRegularExpression($request, $stdout);
-            self::assertMatchesRegularExpression($error, $stderr);
-            self::assertDoesNotMatchRegularExpression($request, $stderr);
-            self::assertDoesNotMatchRegularExpression($error, $stdout);
-        });
+        try {
+            $this->eventually(function () use ($container, $request, $error): void {
+                [$stdout, $stderr] = $container->logStreams();
+                self::assertMatchesRegularExpression($request, $stdout);
+                self::assertMatchesRegularExpression($error, $stderr);
+                self::assertDoesNotMatchRegularExpression($request, $stderr);
+                self::assertDoesNotMatchRegularExpression($error, $stdout);
+            });
+        } finally {
+            $this->execute('rm -f ' . $file, $container);
+        }
     }
 
     /**
