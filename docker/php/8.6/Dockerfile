@@ -151,10 +151,10 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && PKG_CONFIG_PATH=/usr/local docker-php-ext-configure intl \
     && docker-php-ext-configure gd --with-avif --with-jpeg --with-freetype --with-webp \
     && git clone --branch latest --depth 1 https://github.com/php-amqp/php-amqp.git /usr/src/php/ext/amqp \
-    # TODO PHP 8.6: php-amqp has no release supporting PHP 8.6 yet; build the
-    # unmerged upstream fix https://github.com/php-amqp/php-amqp/pull/638 (pinned commit)
+    # TODO PHP 8.6: php-amqp has no release supporting PHP 8.6 yet; build the commit of
+    # its default branch with the fix https://github.com/php-amqp/php-amqp/pull/643
     && cd /usr/src/php/ext/amqp \
-    && git fetch --depth 1 origin 58edfb5e51a49cd10174cdfb18c73a539892d53d \
+    && git fetch --depth 1 origin 41c9ca8cff4aeb51437865be717b89d23b875fb4 \
     && git checkout -q FETCH_HEAD \
     && git submodule update --init \
     && git clone --branch master --depth 1 https://github.com/Imagick/imagick.git /usr/src/php/ext/imagick \
@@ -196,11 +196,13 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         # TODO PHP 8.6: the PHP 8.6 fixes of these extensions are merged upstream but not
         # released yet; build their development branches until a release supports PHP 8.6
         "apcu/apcu:dev-master" \
-        "wikimedia/excimer:dev-master" \
+        wikimedia/excimer \
         open-telemetry/ext-opentelemetry \
         "php-memcached/php-memcached:dev-master" \
         "pecl/yaml:dev-php7" \
-        "phpredis/phpredis:dev-develop" \
+        # TODO PHP 8.6: the release candidates of phpredis 6.4 are its first releases with the
+        # PHP 8.6 fixes; switch to phpredis/phpredis once a stable 6.4 is out
+        "phpredis/phpredis:6.4.0RC2" \
         mongodb/mongodb-extension \
     && rm -rf /tmp/pie \
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
