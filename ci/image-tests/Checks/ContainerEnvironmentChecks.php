@@ -82,15 +82,11 @@ trait ContainerEnvironmentChecks
     }
 
     /**
-     * syslog-ng writes the messages of the programs in the container into the file of LOG_STDOUT. The environment
-     * container starts it where the image does not.
+     * syslog-ng writes the messages of the programs in the container into the file of LOG_STDOUT.
      */
     public function testSyslogMessagesReachTheFileFromTheEnvironment(): void
     {
         $container = $this->environmentContainer();
-        if (!in_array('syslog', self::services(), true)) {
-            $this->assertCommandSucceeds('docker-service enable syslog && docker-service start syslog', $container);
-        }
 
         $this->eventually(function () use ($container): void {
             $this->assertCommandSucceeds('logger -t image-test syslog-marker', $container);
