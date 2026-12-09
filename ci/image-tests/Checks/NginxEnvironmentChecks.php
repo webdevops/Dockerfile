@@ -14,6 +14,8 @@ use Webdevops\Build\ImageTests\ImageTestCase;
  */
 trait NginxEnvironmentChecks
 {
+    private const string NGINX_FORBIDDEN_URL = 'http://localhost/image-test-forbidden.html';
+
     /**
      * A request body larger than SERVICE_NGINX_CLIENT_MAX_BODY_SIZE (1k) gets 413.
      */
@@ -46,7 +48,7 @@ trait NginxEnvironmentChecks
         $this->request('http://localhost/', container: $container);
         $file = static::ENVIRONMENT['WEB_DOCUMENT_ROOT'] . '/image-test-forbidden.html';
         $this->assertCommandSucceeds('touch ' . $file . ' && chmod 000 ' . $file, $container);
-        self::assertSame('403', $this->statusCode('http://localhost/image-test-forbidden.html', container: $container));
+        self::assertSame('403', $this->statusCode(self::NGINX_FORBIDDEN_URL, container: $container));
         $this->eventually(function () use ($container): void {
             self::assertMatchesRegularExpression('#"GET /image-test-forbidden\.html HTTP/1\.1" 403 #', $this->stdout('cat ' . static::ENVIRONMENT['LOG_STDOUT'], $container));
             self::assertMatchesRegularExpression('#\[error\] .*image-test-forbidden\.html" failed \(13: Permission denied\)#', $this->stdout('cat ' . static::ENVIRONMENT['LOG_STDERR'], $container));
@@ -87,7 +89,7 @@ trait NginxEnvironmentChecks
             self::assertNotSame('000', $this->statusCode('http://localhost/', container: $container));
         });
         $this->assertCommandSucceeds('touch /app/image-test-forbidden.html && chmod 000 /app/image-test-forbidden.html', $container);
-        self::assertSame('403', $this->statusCode('http://localhost/image-test-forbidden.html', container: $container));
+        self::assertSame('403', $this->statusCode(self::NGINX_FORBIDDEN_URL, container: $container));
         $this->assertCommandSucceeds(
             'for process in /proc/[0-9]*; do if tr "\\000" " " < $process/cmdline 2>/dev/null | grep -q "^nginx: worker process"; then kill -9 ${process#/proc/}; break; fi; done',
             $container,
@@ -115,7 +117,7 @@ trait NginxEnvironmentChecks
             self::assertNotSame('000', $this->statusCode('http://localhost/', container: $container));
         });
         $this->assertCommandSucceeds('touch /app/image-test-forbidden.html && chmod 000 /app/image-test-forbidden.html', $container);
-        self::assertSame('403', $this->statusCode('http://localhost/image-test-forbidden.html', container: $container));
+        self::assertSame('403', $this->statusCode(self::NGINX_FORBIDDEN_URL, container: $container));
         $this->eventually(function () use ($container): void {
             self::assertMatchesRegularExpression('#\[error\] .*image-test-forbidden\.html" failed#', $container->logStreams()[1]);
         });

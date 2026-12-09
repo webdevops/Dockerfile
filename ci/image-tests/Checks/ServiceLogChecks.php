@@ -15,6 +15,8 @@ use Webdevops\Build\ImageTests\ImageTestCase;
  */
 trait ServiceLogChecks
 {
+    private const string SERVICE_LOG_ERROR_LOG_QUERY = 'test=error_log';
+
     /** @var array<string, string> */
     private const array SERVICE_LOG_FILES = [
         'SERVICE_PHPFPM_ACCESS_LOG' => '/tmp/image-test-phpfpm-access.log',
@@ -32,7 +34,7 @@ trait ServiceLogChecks
     {
         $files = self::SERVICE_LOG_FILES;
         $container = $this->startTestContainer('service-log-files', $files);
-        self::assertSame('logged', $this->phpFpmBody($container, 'test=error_log'));
+        self::assertSame('logged', $this->phpFpmBody($container, self::SERVICE_LOG_ERROR_LOG_QUERY));
         $this->eventually(function () use ($container, $files): void {
             $this->assertCommandSucceeds('logger -t image-test -p user.info service-log-info-marker', $container);
             $this->assertCommandSucceeds('logger -t image-test -p user.err service-log-err-marker', $container);
@@ -64,7 +66,7 @@ trait ServiceLogChecks
             'SERVICE_PHPFPM_ACCESS_LOG' => '/dev/null',
             'SERVICE_SYSLOG_LOG' => '/dev/null',
         ]);
-        self::assertSame('logged', $this->phpFpmBody($container, 'test=error_log'));
+        self::assertSame('logged', $this->phpFpmBody($container, self::SERVICE_LOG_ERROR_LOG_QUERY));
         $this->eventually(function () use ($container): void {
             $this->assertCommandSucceeds('logger -t image-test -p user.err dev-null-err-marker', $container);
             [, $stderr] = $container->logStreams();
@@ -91,7 +93,7 @@ trait ServiceLogChecks
     {
         $file = '/proc/image-test-phpfpm-access.log';
         $container = $this->startTestContainer('service-log-not-writable', ['SERVICE_PHPFPM_ACCESS_LOG' => $file]);
-        self::assertSame('logged', $this->phpFpmBody($container, 'test=error_log'));
+        self::assertSame('logged', $this->phpFpmBody($container, self::SERVICE_LOG_ERROR_LOG_QUERY));
         $this->eventually(function () use ($container, $file): void {
             [$stdout, $stderr] = $container->logStreams();
             self::assertStringContainsString('Cannot write to ' . $file . ' of SERVICE_PHPFPM_ACCESS_LOG: its logs stay in the container log', $stderr);
