@@ -6,6 +6,7 @@ namespace Webdevops\Build\ImageTests\Images;
 
 use Webdevops\Build\ImageTests\Checks\ApacheChecks;
 use Webdevops\Build\ImageTests\Checks\ApacheEnvironmentChecks;
+use Webdevops\Build\ImageTests\Checks\ApacheServiceLogChecks;
 use Webdevops\Build\ImageTests\Checks\BaseAppChecks;
 use Webdevops\Build\ImageTests\Checks\BaseChecks;
 use Webdevops\Build\ImageTests\Checks\BootstrapChecks;
@@ -44,6 +45,7 @@ final class PhpApacheTest extends ImageTestCase
     use PhpFpmEnvironmentChecks;
     use WebEnvironmentChecks;
     use ApacheEnvironmentChecks;
+    use ApacheServiceLogChecks;
     use PhpWebEnvironmentChecks;
 
     protected const array SERVICES = ['apache', 'cron', 'php-fpm', 'syslog'];

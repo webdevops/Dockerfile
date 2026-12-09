@@ -15,6 +15,14 @@ for LOG_VARIABLE in LOG_STDOUT LOG_STDERR \
         continue
     fi
 
+    # the log variables of the services go into the configuration of Nginx, Apache, PHP-FPM and syslog-ng, where
+    # quotes, spaces, $ or a backslash would break it
+    if [[ "$LOG_VARIABLE" == SERVICE_* && ! "$LOG_FILE" =~ ^[A-Za-z0-9._/+@,:=-]+$ ]]; then
+        echo "Cannot use $LOG_FILE of $LOG_VARIABLE, only letters, digits and . _ / + @ , : = - are allowed: its logs stay in the container log" >&2
+        unset "$LOG_VARIABLE"
+        continue
+    fi
+
     if [[ ! -e "$LOG_FILE" ]]; then
         install -m 0644 -o root -g root /dev/null "$LOG_FILE" 2> /dev/null || true
     fi

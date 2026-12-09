@@ -100,4 +100,20 @@ trait ServiceLogChecks
             self::assertMatchesRegularExpression('#"GET /php-test\.php\?test=error_log" 200 #', $stdout);
         });
     }
+
+    /**
+     * A log variable with a character that would break the configuration, here a quote and a space in
+     * SERVICE_SYSLOG_LOG, is not used: the log says so, and the messages of syslog stay in the container log.
+     */
+    public function testServiceLogWithForbiddenCharactersStaysInTheContainerLog(): void
+    {
+        $file = '/tmp/image-test "quoted".log';
+        $container = $this->startTestContainer('service-log-forbidden-characters', ['SERVICE_SYSLOG_LOG' => $file]);
+        $this->eventually(function () use ($container, $file): void {
+            $this->assertCommandSucceeds('logger -t image-test forbidden-characters-marker', $container);
+            [$stdout, $stderr] = $container->logStreams();
+            self::assertStringContainsString('Cannot use ' . $file . ' of SERVICE_SYSLOG_LOG', $stderr);
+            self::assertStringContainsString('image-test: forbidden-characters-marker', $stdout);
+        });
+    }
 }

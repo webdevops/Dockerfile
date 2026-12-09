@@ -46,7 +46,7 @@ Images: `php-*`; the variables of Nginx and Apache only in the images with that 
 
 Each variable sends one log of one service to a file instead of the container log, for example `/var/log/app/nginx-access.log`; `/dev/null` turns the log off. Not set, the log stays in the container log, see [Logs](customization.md#logs). The container log is the way the images are meant to be used: `docker compose logs` does not show these files, and the image does not rotate them, so they grow until something outside the container rotates them. Do not turn off the error logs, or errors go unnoticed.
 
-A file that does not exist yet is created as `root:root` with mode `0644` at the start of the container; a file that exists, such as `/dev/null`, keeps its owner and mode. If it cannot be created or written, for example in a missing or read-only directory, the log stays in the container log, and the log says so. A variable wins over `LOG_STDOUT` and `LOG_STDERR` for its log.
+A file that does not exist yet is created as `root:root` with mode `0644` at the start of the container; a file that exists, such as `/dev/null`, keeps its owner and mode. If it cannot be created or written, for example in a missing or read-only directory, the log stays in the container log, and the log says so; this is checked at every start, also after a restart of the container. The path may only have letters, digits and `.` `_` `/` `+` `@` `,` `:` `=` `-`, no spaces, quotes or `$`; otherwise the log stays in the container log too. A variable wins over `LOG_STDOUT` and `LOG_STDERR` for its log.
 
 | Variable | Default | Log |
 | --- | --- | --- |
