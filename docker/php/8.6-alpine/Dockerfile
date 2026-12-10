@@ -155,12 +155,7 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     # imagick leaves its version to the packaging of PECL; take it from package.xml, so that phpversion('imagick') reports it
     && sed -i "s/@PACKAGE_VERSION@/$(sed -n 's:.*<release>\([0-9][0-9.]*\)</release>.*:\1:p' /usr/src/php/ext/imagick/package.xml | head -n 1)/" /usr/src/php/ext/imagick/php_imagick.h \
     && git clone --branch latest --depth 1 https://github.com/php-amqp/php-amqp.git /usr/src/php/ext/amqp \
-    # TODO PHP 8.6: php-amqp has no release supporting PHP 8.6 yet; build the commit of
-    # its default branch with the fix https://github.com/php-amqp/php-amqp/pull/643
-    && cd /usr/src/php/ext/amqp \
-    && git fetch --depth 1 origin 41c9ca8cff4aeb51437865be717b89d23b875fb4 \
-    && git checkout -q FETCH_HEAD \
-    && git submodule update --init \
+    && cd /usr/src/php/ext/amqp && git submodule update --init \
     && docker-php-ext-configure ldap \
     && docker-php-ext-configure ftp --with-ftp-ssl \
     && docker-php-ext-install -j"$(nproc)" \
@@ -203,7 +198,7 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         "pecl/yaml:dev-php7" \
         # TODO PHP 8.6: the release candidates of phpredis 6.4 are its first releases with the
         # PHP 8.6 fixes; switch to phpredis/phpredis once a stable 6.4 is out
-        "phpredis/phpredis:6.4.0RC2" \
+        "phpredis/phpredis:6.4.0RC3" \
         mongodb/mongodb-extension \
     && rm -rf /tmp/pie \
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
