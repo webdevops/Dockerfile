@@ -105,6 +105,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         libgomp \
         libzip \
         libmemcached \
+        brotli-libs \
+        zstd-libs \
         yaml \
         oniguruma \
         # Build dependencies
@@ -137,6 +139,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         libmemcached-dev \
         yaml-dev \
         oniguruma-dev \
+        brotli-dev \
+        zstd-dev \
     # Install guetzli
     && wget https://github.com/google/guetzli/archive/master.zip \
     && unzip master.zip \
@@ -198,6 +202,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         # PHP 8.6 fixes; switch to phpredis/phpredis once a stable 6.4 is out
         "phpredis/phpredis:6.4.0RC3" \
         mongodb/mongodb-extension \
+        kjdev/brotli \
+        kjdev/zstd \
     && rm -rf /tmp/pie \
     # protobuf has no PIE package of its maintainers; build its newest release from the sources
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
@@ -225,6 +231,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         imagick \
         mongodb \
         memcached \
+        brotli \
+        zstd \
     # Uninstall dev and header packages
     && apk del -f --purge \
         autoconf \
@@ -256,6 +264,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         libmemcached-dev \
         yaml-dev \
         oniguruma-dev \
+        brotli-dev \
+        zstd-dev \
     && rm -f /usr/local/etc/php-fpm.d/zz-docker.conf \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer2 \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer1 --1 \

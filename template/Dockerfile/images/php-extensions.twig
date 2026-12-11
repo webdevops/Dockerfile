@@ -28,6 +28,8 @@
         phpredis/phpredis \
 {% endif %}
         mongodb/mongodb-extension \
+        kjdev/brotli \
+        kjdev/zstd \
     && rm -rf /tmp/pie \
     # protobuf has no PIE package of its maintainers; build its newest release from the sources
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
