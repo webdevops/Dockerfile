@@ -3,6 +3,11 @@
     && cd / \
     && PIE_WORKING_DIRECTORY=/tmp/pie pie install --no-interaction --no-cache \
         --skip-enable-extension --make-parallel-jobs="$(nproc)" \
+        php-amqp/php-amqp \
+        # TODO: imagick 3.8.1, its newest release, reports the placeholder @PACKAGE_VERSION@ as its
+        # version and does not build against PHP 8.6; build its development branch, which fixes both,
+        # until a newer release is out
+        "imagick/imagick:dev-master" \
 {% if version == '8.6' %}
         # TODO PHP 8.6: the PHP 8.6 fixes of these extensions are merged upstream but not
         # released yet; build their development branches until a release supports PHP 8.6
@@ -13,7 +18,7 @@
         "pecl/yaml:dev-php7" \
         # TODO PHP 8.6: the release candidates of phpredis 6.4 are its first releases with the
         # PHP 8.6 fixes; switch to phpredis/phpredis once a stable 6.4 is out
-        "phpredis/phpredis:6.4.0RC2" \
+        "phpredis/phpredis:6.4.0RC3" \
 {% else %}
         apcu/apcu \
         wikimedia/excimer \
@@ -24,6 +29,7 @@
 {% endif %}
         mongodb/mongodb-extension \
     && rm -rf /tmp/pie \
+    # protobuf has no PIE package of its maintainers; build its newest release from the sources
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
     && PROTOBUF_VERSION="${PROTOBUF_RELEASE_URL##*/}" \
     && mkdir -p /tmp/protobuf \
@@ -42,7 +48,7 @@
     && cd / && rm -rf /tmp/protobuf /tmp/protobuf.tar.gz
 {%- if version != '8.6' %} \
     # Vips and XML-RPC are only built up to PHP 8.5: both are abandoned upstream and
-    # do not build against PHP 8.6.
+    # do not build against PHP 8.6. Neither has a PIE package.
     # Vips' GitHub tags lag behind PECL releases; use the upstream branch.
     && git clone --depth 1 https://github.com/libvips/php-vips-ext.git /tmp/vips \
     && cd /tmp/vips \
@@ -54,20 +60,6 @@
     && phpize && ./configure --with-xmlrpc \
     && make -j"$(nproc)" && make install \
     && cd / && rm -rf /tmp/xmlrpc
-{%- endif %}
-{%- endmacro %}
-
-{# Check out the php-amqp sources in /usr/src/php/ext/amqp #}
-{% macro amqpCheckout(version='') -%}
-{% if version == '8.6' -%}
-    # TODO PHP 8.6: php-amqp has no release supporting PHP 8.6 yet; build the commit of
-    # its default branch with the fix https://github.com/php-amqp/php-amqp/pull/643
-    && cd /usr/src/php/ext/amqp \
-    && git fetch --depth 1 origin 41c9ca8cff4aeb51437865be717b89d23b875fb4 \
-    && git checkout -q FETCH_HEAD \
-    && git submodule update --init
-{%- else -%}
-    && cd /usr/src/php/ext/amqp && git submodule update --init
 {%- endif %}
 {%- endmacro %}
 

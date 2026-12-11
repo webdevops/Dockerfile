@@ -151,16 +151,6 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     # Install extensions
     && PKG_CONFIG_PATH=/usr/local docker-php-ext-configure intl \
     && docker-php-ext-configure gd --with-avif --with-jpeg --with-freetype --with-webp \
-    && git clone --branch master --depth 1 https://github.com/Imagick/imagick.git /usr/src/php/ext/imagick \
-    # imagick leaves its version to the packaging of PECL; take it from package.xml, so that phpversion('imagick') reports it
-    && sed -i "s/@PACKAGE_VERSION@/$(sed -n 's:.*<release>\([0-9][0-9.]*\)</release>.*:\1:p' /usr/src/php/ext/imagick/package.xml | head -n 1)/" /usr/src/php/ext/imagick/php_imagick.h \
-    && git clone --branch latest --depth 1 https://github.com/php-amqp/php-amqp.git /usr/src/php/ext/amqp \
-    # TODO PHP 8.6: php-amqp has no release supporting PHP 8.6 yet; build the commit of
-    # its default branch with the fix https://github.com/php-amqp/php-amqp/pull/643
-    && cd /usr/src/php/ext/amqp \
-    && git fetch --depth 1 origin 41c9ca8cff4aeb51437865be717b89d23b875fb4 \
-    && git checkout -q FETCH_HEAD \
-    && git submodule update --init \
     && docker-php-ext-configure ldap \
     && docker-php-ext-configure ftp --with-ftp-ssl \
     && docker-php-ext-install -j"$(nproc)" \
@@ -171,8 +161,6 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         ftp \
         gmp \
         ffi \
-        imagick \
-        amqp \
         intl \
         gettext \
         ldap \
@@ -194,6 +182,11 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && cd / \
     && PIE_WORKING_DIRECTORY=/tmp/pie pie install --no-interaction --no-cache \
         --skip-enable-extension --make-parallel-jobs="$(nproc)" \
+        php-amqp/php-amqp \
+        # TODO: imagick 3.8.1, its newest release, reports the placeholder @PACKAGE_VERSION@ as its
+        # version and does not build against PHP 8.6; build its development branch, which fixes both,
+        # until a newer release is out
+        "imagick/imagick:dev-master" \
         # TODO PHP 8.6: the PHP 8.6 fixes of these extensions are merged upstream but not
         # released yet; build their development branches until a release supports PHP 8.6
         "apcu/apcu:dev-master" \
@@ -203,9 +196,10 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         "pecl/yaml:dev-php7" \
         # TODO PHP 8.6: the release candidates of phpredis 6.4 are its first releases with the
         # PHP 8.6 fixes; switch to phpredis/phpredis once a stable 6.4 is out
-        "phpredis/phpredis:6.4.0RC2" \
+        "phpredis/phpredis:6.4.0RC3" \
         mongodb/mongodb-extension \
     && rm -rf /tmp/pie \
+    # protobuf has no PIE package of its maintainers; build its newest release from the sources
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
     && PROTOBUF_VERSION="${PROTOBUF_RELEASE_URL##*/}" \
     && mkdir -p /tmp/protobuf \
@@ -221,6 +215,7 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && make -j"$(nproc)" && make install \
     && cd / && rm -rf /tmp/protobuf /tmp/protobuf.tar.gz \
     && docker-php-ext-enable \
+        amqp \
         apcu \
         excimer \
         opentelemetry \

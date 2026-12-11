@@ -150,17 +150,10 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     # Install extensions
     && PKG_CONFIG_PATH=/usr/local docker-php-ext-configure intl \
     && docker-php-ext-configure gd --with-avif --with-jpeg --with-freetype --with-webp \
-    && git clone --branch latest --depth 1 https://github.com/php-amqp/php-amqp.git /usr/src/php/ext/amqp \
-    && cd /usr/src/php/ext/amqp && git submodule update --init \
-    && git clone --branch master --depth 1 https://github.com/Imagick/imagick.git /usr/src/php/ext/imagick \
-    # imagick leaves its version to the packaging of PECL; take it from package.xml, so that phpversion('imagick') reports it
-    && sed -i "s/@PACKAGE_VERSION@/$(sed -n 's:.*<release>\([0-9][0-9.]*\)</release>.*:\1:p' /usr/src/php/ext/imagick/package.xml | head -n 1)/" /usr/src/php/ext/imagick/php_imagick.h \
     && docker-php-ext-configure ldap \
     && docker-php-ext-configure ftp --with-ftp-ssl \
     && docker-php-ext-install -j"$(nproc)" \
         bcmath \
-        amqp \
-        imagick \
         ffi \
         bz2 \
         calendar \
@@ -188,6 +181,11 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && cd / \
     && PIE_WORKING_DIRECTORY=/tmp/pie pie install --no-interaction --no-cache \
         --skip-enable-extension --make-parallel-jobs="$(nproc)" \
+        php-amqp/php-amqp \
+        # TODO: imagick 3.8.1, its newest release, reports the placeholder @PACKAGE_VERSION@ as its
+        # version and does not build against PHP 8.6; build its development branch, which fixes both,
+        # until a newer release is out
+        "imagick/imagick:dev-master" \
         apcu/apcu \
         wikimedia/excimer \
         open-telemetry/ext-opentelemetry \
@@ -196,6 +194,7 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         phpredis/phpredis \
         mongodb/mongodb-extension \
     && rm -rf /tmp/pie \
+    # protobuf has no PIE package of its maintainers; build its newest release from the sources
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
     && PROTOBUF_VERSION="${PROTOBUF_RELEASE_URL##*/}" \
     && mkdir -p /tmp/protobuf \
@@ -208,7 +207,7 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && make -j"$(nproc)" && make install \
     && cd / && rm -rf /tmp/protobuf /tmp/protobuf.tar.gz \
     # Vips and XML-RPC are only built up to PHP 8.5: both are abandoned upstream and
-    # do not build against PHP 8.6.
+    # do not build against PHP 8.6. Neither has a PIE package.
     # Vips' GitHub tags lag behind PECL releases; use the upstream branch.
     && git clone --depth 1 https://github.com/libvips/php-vips-ext.git /tmp/vips \
     && cd /tmp/vips \
@@ -220,8 +219,10 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && phpize && ./configure --with-xmlrpc \
     && make -j"$(nproc)" && make install \
     && cd / && rm -rf /tmp/xmlrpc \
+    && echo extension=amqp.so > /usr/local/etc/php/conf.d/amqp.ini \
     && echo extension=apcu.so > /usr/local/etc/php/conf.d/apcu.ini \
     && echo extension=excimer.so > /usr/local/etc/php/conf.d/excimer.ini \
+    && echo extension=imagick.so > /usr/local/etc/php/conf.d/imagick.ini \
     && echo extension=opentelemetry.so > /usr/local/etc/php/conf.d/opentelemetry.ini \
     && echo extension=protobuf.so > /usr/local/etc/php/conf.d/protobuf.ini \
     && echo extension=redis.so > /usr/local/etc/php/conf.d/redis.ini \
