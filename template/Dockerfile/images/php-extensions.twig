@@ -3,6 +3,11 @@
     && cd / \
     && PIE_WORKING_DIRECTORY=/tmp/pie pie install --no-interaction --no-cache \
         --skip-enable-extension --make-parallel-jobs="$(nproc)" \
+        php-amqp/php-amqp \
+        # TODO: imagick 3.8.1, its newest release, reports the placeholder @PACKAGE_VERSION@ as its
+        # version and does not build against PHP 8.6; build its development branch, which fixes both,
+        # until a newer release is out
+        "imagick/imagick:dev-master" \
 {% if version == '8.6' %}
         # TODO PHP 8.6: the PHP 8.6 fixes of these extensions are merged upstream but not
         # released yet; build their development branches until a release supports PHP 8.6
@@ -24,6 +29,7 @@
 {% endif %}
         mongodb/mongodb-extension \
     && rm -rf /tmp/pie \
+    # protobuf has no PIE package of its maintainers; build its newest release from the sources
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
     && PROTOBUF_VERSION="${PROTOBUF_RELEASE_URL##*/}" \
     && mkdir -p /tmp/protobuf \
@@ -42,7 +48,7 @@
     && cd / && rm -rf /tmp/protobuf /tmp/protobuf.tar.gz
 {%- if version != '8.6' %} \
     # Vips and XML-RPC are only built up to PHP 8.5: both are abandoned upstream and
-    # do not build against PHP 8.6.
+    # do not build against PHP 8.6. Neither has a PIE package.
     # Vips' GitHub tags lag behind PECL releases; use the upstream branch.
     && git clone --depth 1 https://github.com/libvips/php-vips-ext.git /tmp/vips \
     && cd /tmp/vips \
@@ -55,16 +61,6 @@
     && make -j"$(nproc)" && make install \
     && cd / && rm -rf /tmp/xmlrpc
 {%- endif %}
-{%- endmacro %}
-
-{# Check out the sources of the newest php-amqp 2.x release in /usr/src/php/ext/amqp #}
-{% macro amqpCheckout() -%}
-    # php-amqp has no branch that follows its releases; take the newest 2.x tag
-    # (the default branch develop-3.x is the coming 3.0 with a new API)
-    && AMQP_VERSION="$(git ls-remote --tags --refs https://github.com/php-amqp/php-amqp.git 'v2.*' | sed 's:.*/::' | grep -E '^v2\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" \
-    && test -n "$AMQP_VERSION" \
-    && git -c advice.detachedHead=false clone --branch "$AMQP_VERSION" --depth 1 https://github.com/php-amqp/php-amqp.git /usr/src/php/ext/amqp \
-    && cd /usr/src/php/ext/amqp && git submodule update --init
 {%- endmacro %}
 
 {# PIE package of Xdebug #}

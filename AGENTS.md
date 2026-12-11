@@ -58,6 +58,12 @@ The CI runs every image test on every image, tag and platform, so each test meth
 - Test a behaviour in the image that brings it, not again in the images built on it. `php-nginx`, `php-apache` and the `-dev` images start `FROM webdevops/php` and share its packages, scripts and package sources: a check of `webdevops/php`, for example `AdditionalServicesChecks` (installing the services an image does not run), covers them too. Add a trait to another image only for what that image changes.
 - Do not add tests for failures of things outside the repository that appear after the build, such as a broken package in the Alpine or Debian repository: an image test runs at build time and cannot see them. #671, a broken `python3-ndbm` in Alpine that appeared after the nightly build in which the same check passed, is such a case.
 
+## PHP extensions come from PIE
+
+Install an extension that is not part of PHP with PIE: add its Packagist package to the `pie install` list in `template/Dockerfile/images/php-extensions.twig`. Prefer a release; take a development branch (`:dev-<branch>`) or a release candidate only while no release builds, with a `TODO` comment that says why and when to switch back.
+
+Build an extension from its sources (`git clone`, a tarball) only when it has no PIE package of its maintainers, and say so in a comment next to the build. Today these are `protobuf` (only unofficial packages such as `pie-extensions/protobuf`), `vips` and `xmlrpc`.
+
 ## Keep the documentation up to date
 
 The documentation is part of every change. A pull request that changes what users of the images see also updates the documentation **in the same pull request**. Never leave it for a follow-up.
