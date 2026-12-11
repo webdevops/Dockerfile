@@ -154,7 +154,11 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && git clone --branch master --depth 1 https://github.com/Imagick/imagick.git /usr/src/php/ext/imagick \
     # imagick leaves its version to the packaging of PECL; take it from package.xml, so that phpversion('imagick') reports it
     && sed -i "s/@PACKAGE_VERSION@/$(sed -n 's:.*<release>\([0-9][0-9.]*\)</release>.*:\1:p' /usr/src/php/ext/imagick/package.xml | head -n 1)/" /usr/src/php/ext/imagick/php_imagick.h \
-    && git clone --branch latest --depth 1 https://github.com/php-amqp/php-amqp.git /usr/src/php/ext/amqp \
+    # php-amqp has no branch that follows its releases; take the newest 2.x tag
+    # (the default branch develop-3.x is the coming 3.0 with a new API)
+    && AMQP_VERSION="$(git ls-remote --tags --refs https://github.com/php-amqp/php-amqp.git 'v2.*' | sed 's:.*/::' | grep -E '^v2\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" \
+    && test -n "$AMQP_VERSION" \
+    && git -c advice.detachedHead=false clone --branch "$AMQP_VERSION" --depth 1 https://github.com/php-amqp/php-amqp.git /usr/src/php/ext/amqp \
     && cd /usr/src/php/ext/amqp && git submodule update --init \
     && docker-php-ext-configure ldap \
     && docker-php-ext-configure ftp --with-ftp-ssl \

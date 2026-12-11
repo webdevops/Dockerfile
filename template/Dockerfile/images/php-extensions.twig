@@ -57,8 +57,13 @@
 {%- endif %}
 {%- endmacro %}
 
-{# Check out the php-amqp sources in /usr/src/php/ext/amqp #}
-{% macro amqpCheckout(version='') -%}
+{# Check out the sources of the newest php-amqp 2.x release in /usr/src/php/ext/amqp #}
+{% macro amqpCheckout() -%}
+    # php-amqp has no branch that follows its releases; take the newest 2.x tag
+    # (the default branch develop-3.x is the coming 3.0 with a new API)
+    && AMQP_VERSION="$(git ls-remote --tags --refs https://github.com/php-amqp/php-amqp.git 'v2.*' | sed 's:.*/::' | grep -E '^v2\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)" \
+    && test -n "$AMQP_VERSION" \
+    && git -c advice.detachedHead=false clone --branch "$AMQP_VERSION" --depth 1 https://github.com/php-amqp/php-amqp.git /usr/src/php/ext/amqp \
     && cd /usr/src/php/ext/amqp && git submodule update --init
 {%- endmacro %}
 
