@@ -18,7 +18,8 @@
     && apxs -c -lzstd mod_zstd.c \
     && install -m 0644 .libs/mod_zstd.so "$(apxs -q LIBEXECDIR)/mod_zstd.so" \
     && install -Dm 0644 LICENSE /usr/share/doc/mod_zstd/LICENSE \
-    && printf 'LoadModule zstd_module %s\n' "$(apxs -q LIBEXECDIR)/mod_zstd.so" > /etc/apache2/conf.d/zstd.conf \
+    && printf 'LoadModule zstd_module %s\n' "$(apxs -q LIBEXECDIR)/mod_zstd.so" \
+        > /etc/apache2/conf.d/zstd.conf \
     && cd / \
     && rm -rf /usr/src/mod_zstd \
     && apk del -f --purge \
@@ -48,7 +49,8 @@
     && apxs -c -lzstd mod_zstd.c \
     && install -m 0644 .libs/mod_zstd.so "$(apxs -q LIBEXECDIR)/mod_zstd.so" \
     && install -Dm 0644 LICENSE /usr/share/doc/mod_zstd/LICENSE \
-    && printf 'LoadModule zstd_module %s\n' "$(apxs -q LIBEXECDIR)/mod_zstd.so" > /etc/apache2/mods-available/zstd.load \
+    && printf 'LoadModule zstd_module %s\n' "$(apxs -q LIBEXECDIR)/mod_zstd.so" \
+        > /etc/apache2/mods-available/zstd.load \
     && cd / \
     && rm -rf /usr/src/mod_zstd \
     && apt-get purge -y -f --force-yes \
