@@ -54,8 +54,8 @@ final class GithubJobBuilderTest extends TestCase
     {
         $jobs = $this->jobs();
 
-        self::assertSame(60, $jobs['base_alpine']['timeout-minutes'], 'about 3 times the longest build without cache');
-        self::assertSame(15, $jobs['base_alpine_publish']['timeout-minutes']);
+        self::assertSame(30, $jobs['base_alpine']['timeout-minutes'], 'about 1.5 times the longest build without cache');
+        self::assertSame(5, $jobs['base_alpine_publish']['timeout-minutes'], 'about 2.5 times the longest publish');
     }
 
     public function testJobWaitsForItsParentAndTheImageTestRunner(): void

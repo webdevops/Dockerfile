@@ -779,7 +779,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -888,7 +888,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -981,7 +981,7 @@ jobs:
   php-apache-dev_8-2-alpine_publish:
     name: 'webdevops/php-apache-dev:8.2-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-2-alpine
@@ -1018,7 +1018,7 @@ jobs:
   php-apache-dev_8-2_publish:
     name: 'webdevops/php-apache-dev:8.2 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-2
@@ -1071,7 +1071,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -1180,7 +1180,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -1273,7 +1273,7 @@ jobs:
   php-apache-dev_8-3-alpine_publish:
     name: 'webdevops/php-apache-dev:8.3-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-3-alpine
@@ -1310,7 +1310,7 @@ jobs:
   php-apache-dev_8-3_publish:
     name: 'webdevops/php-apache-dev:8.3 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-3
@@ -1363,7 +1363,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -1472,7 +1472,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -1565,7 +1565,7 @@ jobs:
   php-apache-dev_8-4-alpine_publish:
     name: 'webdevops/php-apache-dev:8.4-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-4-alpine
@@ -1602,7 +1602,7 @@ jobs:
   php-apache-dev_8-4_publish:
     name: 'webdevops/php-apache-dev:8.4 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-4
@@ -1655,7 +1655,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -1764,7 +1764,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -1857,7 +1857,7 @@ jobs:
   php-apache-dev_8-5-alpine_publish:
     name: 'webdevops/php-apache-dev:8.5-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-5-alpine
@@ -1894,7 +1894,7 @@ jobs:
   php-apache-dev_8-5_publish:
     name: 'webdevops/php-apache-dev:8.5 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-5
@@ -1947,7 +1947,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -2056,7 +2056,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -2149,7 +2149,7 @@ jobs:
   php-apache-dev_8-6-alpine_publish:
     name: 'webdevops/php-apache-dev:8.6-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-6-alpine
@@ -2186,7 +2186,7 @@ jobs:
   php-apache-dev_8-6_publish:
     name: 'webdevops/php-apache-dev:8.6 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache-dev_8-6
@@ -2239,7 +2239,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -2374,7 +2374,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -2493,7 +2493,7 @@ jobs:
   php-apache_8-2-alpine_publish:
     name: 'webdevops/php-apache:8.2-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-2-alpine
@@ -2530,7 +2530,7 @@ jobs:
   php-apache_8-2_publish:
     name: 'webdevops/php-apache:8.2 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-2
@@ -2583,7 +2583,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -2718,7 +2718,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -2837,7 +2837,7 @@ jobs:
   php-apache_8-3-alpine_publish:
     name: 'webdevops/php-apache:8.3-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-3-alpine
@@ -2874,7 +2874,7 @@ jobs:
   php-apache_8-3_publish:
     name: 'webdevops/php-apache:8.3 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-3
@@ -2927,7 +2927,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -3062,7 +3062,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -3181,7 +3181,7 @@ jobs:
   php-apache_8-4-alpine_publish:
     name: 'webdevops/php-apache:8.4-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-4-alpine
@@ -3218,7 +3218,7 @@ jobs:
   php-apache_8-4_publish:
     name: 'webdevops/php-apache:8.4 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-4
@@ -3271,7 +3271,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -3406,7 +3406,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -3525,7 +3525,7 @@ jobs:
   php-apache_8-5-alpine_publish:
     name: 'webdevops/php-apache:8.5-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-5-alpine
@@ -3562,7 +3562,7 @@ jobs:
   php-apache_8-5_publish:
     name: 'webdevops/php-apache:8.5 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-5
@@ -3615,7 +3615,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -3750,7 +3750,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -3869,7 +3869,7 @@ jobs:
   php-apache_8-6-alpine_publish:
     name: 'webdevops/php-apache:8.6-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-6-alpine
@@ -3906,7 +3906,7 @@ jobs:
   php-apache_8-6_publish:
     name: 'webdevops/php-apache:8.6 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-apache_8-6
@@ -3959,7 +3959,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -4068,7 +4068,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -4161,7 +4161,7 @@ jobs:
   php-dev_8-2-alpine_publish:
     name: 'webdevops/php-dev:8.2-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-2-alpine
@@ -4198,7 +4198,7 @@ jobs:
   php-dev_8-2_publish:
     name: 'webdevops/php-dev:8.2 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-2
@@ -4251,7 +4251,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -4360,7 +4360,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -4453,7 +4453,7 @@ jobs:
   php-dev_8-3-alpine_publish:
     name: 'webdevops/php-dev:8.3-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-3-alpine
@@ -4490,7 +4490,7 @@ jobs:
   php-dev_8-3_publish:
     name: 'webdevops/php-dev:8.3 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-3
@@ -4543,7 +4543,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -4652,7 +4652,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -4745,7 +4745,7 @@ jobs:
   php-dev_8-4-alpine_publish:
     name: 'webdevops/php-dev:8.4-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-4-alpine
@@ -4782,7 +4782,7 @@ jobs:
   php-dev_8-4_publish:
     name: 'webdevops/php-dev:8.4 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-4
@@ -4835,7 +4835,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -4944,7 +4944,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -5037,7 +5037,7 @@ jobs:
   php-dev_8-5-alpine_publish:
     name: 'webdevops/php-dev:8.5-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-5-alpine
@@ -5074,7 +5074,7 @@ jobs:
   php-dev_8-5_publish:
     name: 'webdevops/php-dev:8.5 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-5
@@ -5127,7 +5127,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -5236,7 +5236,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -5329,7 +5329,7 @@ jobs:
   php-dev_8-6-alpine_publish:
     name: 'webdevops/php-dev:8.6-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-6-alpine
@@ -5366,7 +5366,7 @@ jobs:
   php-dev_8-6_publish:
     name: 'webdevops/php-dev:8.6 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-dev_8-6
@@ -5419,7 +5419,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -5528,7 +5528,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -5621,7 +5621,7 @@ jobs:
   php-nginx-dev_8-2-alpine_publish:
     name: 'webdevops/php-nginx-dev:8.2-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-2-alpine
@@ -5658,7 +5658,7 @@ jobs:
   php-nginx-dev_8-2_publish:
     name: 'webdevops/php-nginx-dev:8.2 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-2
@@ -5711,7 +5711,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -5820,7 +5820,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -5913,7 +5913,7 @@ jobs:
   php-nginx-dev_8-3-alpine_publish:
     name: 'webdevops/php-nginx-dev:8.3-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-3-alpine
@@ -5950,7 +5950,7 @@ jobs:
   php-nginx-dev_8-3_publish:
     name: 'webdevops/php-nginx-dev:8.3 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-3
@@ -6003,7 +6003,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -6112,7 +6112,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -6205,7 +6205,7 @@ jobs:
   php-nginx-dev_8-4-alpine_publish:
     name: 'webdevops/php-nginx-dev:8.4-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-4-alpine
@@ -6242,7 +6242,7 @@ jobs:
   php-nginx-dev_8-4_publish:
     name: 'webdevops/php-nginx-dev:8.4 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-4
@@ -6295,7 +6295,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -6404,7 +6404,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -6497,7 +6497,7 @@ jobs:
   php-nginx-dev_8-5-alpine_publish:
     name: 'webdevops/php-nginx-dev:8.5-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-5-alpine
@@ -6534,7 +6534,7 @@ jobs:
   php-nginx-dev_8-5_publish:
     name: 'webdevops/php-nginx-dev:8.5 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-5
@@ -6587,7 +6587,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -6696,7 +6696,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -6789,7 +6789,7 @@ jobs:
   php-nginx-dev_8-6-alpine_publish:
     name: 'webdevops/php-nginx-dev:8.6-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-6-alpine
@@ -6826,7 +6826,7 @@ jobs:
   php-nginx-dev_8-6_publish:
     name: 'webdevops/php-nginx-dev:8.6 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx-dev_8-6
@@ -6879,7 +6879,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -7014,7 +7014,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -7133,7 +7133,7 @@ jobs:
   php-nginx_8-2-alpine_publish:
     name: 'webdevops/php-nginx:8.2-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-2-alpine
@@ -7170,7 +7170,7 @@ jobs:
   php-nginx_8-2_publish:
     name: 'webdevops/php-nginx:8.2 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-2
@@ -7223,7 +7223,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -7358,7 +7358,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -7477,7 +7477,7 @@ jobs:
   php-nginx_8-3-alpine_publish:
     name: 'webdevops/php-nginx:8.3-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-3-alpine
@@ -7514,7 +7514,7 @@ jobs:
   php-nginx_8-3_publish:
     name: 'webdevops/php-nginx:8.3 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-3
@@ -7567,7 +7567,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -7702,7 +7702,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -7821,7 +7821,7 @@ jobs:
   php-nginx_8-4-alpine_publish:
     name: 'webdevops/php-nginx:8.4-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-4-alpine
@@ -7858,7 +7858,7 @@ jobs:
   php-nginx_8-4_publish:
     name: 'webdevops/php-nginx:8.4 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-4
@@ -7911,7 +7911,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -8046,7 +8046,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -8165,7 +8165,7 @@ jobs:
   php-nginx_8-5-alpine_publish:
     name: 'webdevops/php-nginx:8.5-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-5-alpine
@@ -8202,7 +8202,7 @@ jobs:
   php-nginx_8-5_publish:
     name: 'webdevops/php-nginx:8.5 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-5
@@ -8255,7 +8255,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -8390,7 +8390,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -8509,7 +8509,7 @@ jobs:
   php-nginx_8-6-alpine_publish:
     name: 'webdevops/php-nginx:8.6-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-6-alpine
@@ -8546,7 +8546,7 @@ jobs:
   php-nginx_8-6_publish:
     name: 'webdevops/php-nginx:8.6 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php-nginx_8-6
@@ -8599,7 +8599,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -8734,7 +8734,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -8853,7 +8853,7 @@ jobs:
   php_8-2-alpine_publish:
     name: 'webdevops/php:8.2-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-2-alpine
@@ -8892,7 +8892,7 @@ jobs:
   php_8-2_publish:
     name: 'webdevops/php:8.2 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-2
@@ -8947,7 +8947,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -9082,7 +9082,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -9201,7 +9201,7 @@ jobs:
   php_8-3-alpine_publish:
     name: 'webdevops/php:8.3-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-3-alpine
@@ -9240,7 +9240,7 @@ jobs:
   php_8-3_publish:
     name: 'webdevops/php:8.3 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-3
@@ -9295,7 +9295,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -9430,7 +9430,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -9549,7 +9549,7 @@ jobs:
   php_8-4-alpine_publish:
     name: 'webdevops/php:8.4-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-4-alpine
@@ -9588,7 +9588,7 @@ jobs:
   php_8-4_publish:
     name: 'webdevops/php:8.4 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-4
@@ -9643,7 +9643,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -9778,7 +9778,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -9897,7 +9897,7 @@ jobs:
   php_8-5-alpine_publish:
     name: 'webdevops/php:8.5-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-5-alpine
@@ -9936,7 +9936,7 @@ jobs:
   php_8-5_publish:
     name: 'webdevops/php:8.5 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-5
@@ -9991,7 +9991,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -10126,7 +10126,7 @@ jobs:
       - image-test-runner
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -10245,7 +10245,7 @@ jobs:
   php_8-6-alpine_publish:
     name: 'webdevops/php:8.6-alpine - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-6-alpine
@@ -10282,7 +10282,7 @@ jobs:
   php_8-6_publish:
     name: 'webdevops/php:8.6 - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: php_8-6
@@ -10333,7 +10333,7 @@ jobs:
     needs: validate-automation
     if: '${{ !failure() && !cancelled() }}'
     runs-on: '${{ matrix.runner }}'
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -10399,7 +10399,7 @@ jobs:
   toolbox_latest_publish:
     name: 'webdevops/toolbox:latest - Publish'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       packages: write
     needs: toolbox_latest

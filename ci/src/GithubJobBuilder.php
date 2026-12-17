@@ -111,12 +111,12 @@ class GithubJobBuilder
      * An image job stops after this time. The longest image job takes about 20 minutes, also without cache. Without
      * a limit, a hung job runs for 6 hours and blocks the re-run of the failed jobs of its build.
      */
-    private const int IMAGE_JOB_TIMEOUT_MINUTES = 60;
+    private const int IMAGE_JOB_TIMEOUT_MINUTES = 30;
 
     /**
      * A publish job stops after this time. A publish job takes about 2 minutes.
      */
-    private const int PUBLISH_JOB_TIMEOUT_MINUTES = 15;
+    private const int PUBLISH_JOB_TIMEOUT_MINUTES = 5;
 
     /**
      * Every image is built for these platforms. The README banner lists them too.
