@@ -108,6 +108,17 @@ class GithubJobBuilder
     private const array PUSH_PERMISSIONS = ['contents' => 'read', 'packages' => 'write'];
 
     /**
+     * An image job stops after this time. The longest image job takes about 20 minutes, also without cache. Without
+     * a limit, a hung job runs for 6 hours and blocks the re-run of the failed jobs of its build.
+     */
+    private const int IMAGE_JOB_TIMEOUT_MINUTES = 30;
+
+    /**
+     * A publish job stops after this time. A publish job takes about 2 minutes.
+     */
+    private const int PUBLISH_JOB_TIMEOUT_MINUTES = 5;
+
+    /**
      * Every image is built for these platforms. The README banner lists them too.
      */
     public const array PLATFORMS = [
@@ -186,6 +197,7 @@ class GithubJobBuilder
                 // The steps run on the runner itself, not in a container: the runner images for amd64 and arm64 have
                 // Docker, Buildx, git and make.
                 'runs-on' => '${{ matrix.runner }}',
+                'timeout-minutes' => self::IMAGE_JOB_TIMEOUT_MINUTES,
                 // pushes its image to ghcr.io on master and takes the parent images from there
                 'permissions' => self::PUSH_PERMISSIONS,
                 'steps' => array_values(
@@ -275,6 +287,7 @@ class GithubJobBuilder
             $jobId . '_publish' => [
                 'name' => $node['name'] . ' - Publish',
                 'runs-on' => 'ubuntu-latest',
+                'timeout-minutes' => self::PUBLISH_JOB_TIMEOUT_MINUTES,
                 'permissions' => ['packages' => 'write'],
                 'needs' => $jobId,
                 'if' => '${{github.ref == \'refs/heads/master\'}}',
