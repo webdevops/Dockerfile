@@ -50,6 +50,14 @@ final class GithubJobBuilderTest extends TestCase
         self::assertSame('${{github.ref == \'refs/heads/master\'}}', $jobs['base_alpine_publish']['if']);
     }
 
+    public function testJobsStopAfterATimeout(): void
+    {
+        $jobs = $this->jobs();
+
+        self::assertSame(60, $jobs['base_alpine']['timeout-minutes'], 'about 3 times the longest build without cache');
+        self::assertSame(15, $jobs['base_alpine_publish']['timeout-minutes']);
+    }
+
     public function testJobWaitsForItsParentAndTheImageTestRunner(): void
     {
         self::assertSame(['toolbox_latest_publish', 'image-test-runner'], $this->jobs()['base_alpine']['needs']);
