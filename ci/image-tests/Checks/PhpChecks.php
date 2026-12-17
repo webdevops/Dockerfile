@@ -30,14 +30,14 @@ trait PhpChecks
     private const string COMPOSER = '/usr/local/bin/composer';
 
     /**
-     * The security releases of 2026-11-19, https://www.php.net/
+     * The security releases of 2026-12-17, https://www.php.net/
      */
     private const array MINIMUM_PHP_VERSIONS = [
-        '8.2' => '8.2.36',
-        '8.3' => '8.3.37',
-        '8.4' => '8.4.28',
-        '8.5' => '8.5.13',
-        '8.6' => '8.6.0',
+        '8.2' => '8.2.37',
+        '8.3' => '8.3.38',
+        '8.4' => '8.4.29',
+        '8.5' => '8.5.14',
+        '8.6' => '8.6.1',
     ];
 
     public function testPhpServiceDirectory(): void
