@@ -4,8 +4,8 @@
 # exist yet, it starts build.yaml on master, unless a build of master is already running, or a build that this
 # workflow started in the last hours failed, or it already started several. An image that cannot be read is skipped.
 # Docker publishes the official images of a PHP release one after the other over about an hour. While a base image
-# does not have the PHP version that the official-images library lists for its tag yet, the workflow does not start a
-# build: the build would publish that image again with the old PHP version.
+# does not have the PHP version that the official-images library lists for its tag yet, for amd64 or arm64, or cannot
+# be read, the workflow does not start a build: the build would publish that image again with the old PHP version.
 # A rebuild of the official images without a new PHP release (same PHP_VERSION) does not start a build; the nightly
 # build picks that up.
 name: php-upstream
@@ -54,13 +54,14 @@ jobs:
           set -euo pipefail
           skopeo_error="$RUNNER_TEMP/skopeo-error.txt"
 
-          # Prints PHP_VERSION of the image for linux/amd64. Fails if the image cannot be read; skopeo's error is
-          # then in $skopeo_error. --no-tags: skopeo would otherwise list every tag of the repository.
+          # Prints PHP_VERSION of the image for linux/<arch> (default amd64). Fails if the image cannot be read;
+          # skopeo's error is then in $skopeo_error. --no-tags: skopeo would otherwise list every tag of the repository.
           php_version() {
             local image=$1
+            local arch=${2:-amd64}
             local variables
             variables=$(skopeo inspect --authfile "$RUNNER_TEMP/docker-hub-auth.json" --no-tags --retry-times 3 \
-              --override-os linux --override-arch amd64 \
+              --override-os linux --override-arch "$arch" \
               --format '{{range .Env}}{{println .}}{{end}}' "docker://docker.io/$image" 2>"$skopeo_error") || return 1
             sed -n '/^PHP_VERSION=/{s///p;q;}' <<<"$variables"
           }
@@ -88,17 +89,26 @@ jobs:
           for dockerfile in docker/php/*/Dockerfile; do
             tag=$(basename "$(dirname "$dockerfile")")
             upstream_image=$(sed -nE 's/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' "$dockerfile" | head -n1)
+            listed=$(library_version "${upstream_image#*:}")
+            # Docker updates the architectures of a tag one after the other: every architecture that the build uses
+            # must have the listed version. A base image that cannot be read may still have the old version.
+            if [ -n "$listed" ]; then
+              for arch in amd64 arm64; do
+                if ! base=$(php_version "$upstream_image" "$arch"); then
+                  echo "::notice::Could not read $upstream_image for $arch, the official-images library lists PHP $listed: waiting for it"
+                  pending="$pending $upstream_image($arch)"
+                elif [ "$base" != "$listed" ]; then
+                  echo "::notice::$upstream_image has PHP ${base:-?} for $arch, the official-images library lists PHP $listed: Docker did not publish it yet"
+                  pending="$pending $upstream_image($arch)"
+                fi
+              done
+            fi
             if ! upstream=$(php_version "$upstream_image"); then
               echo "::warning::Could not read $upstream_image, skipping $tag: $(tail -n1 "$skopeo_error")"
               continue
             elif [ -z "$upstream" ]; then
               echo "::warning::$upstream_image has no PHP_VERSION, skipping $tag"
               continue
-            fi
-            listed=$(library_version "${upstream_image#*:}")
-            if [ -n "$listed" ] && [ "$listed" != "$upstream" ]; then
-              echo "::notice::$upstream_image has PHP $upstream, the official-images library lists PHP $listed: Docker did not publish it yet"
-              pending="$pending $upstream_image"
             fi
             for image in "webdevops/php:$tag" "webdevops/php-nginx:$tag"; do
               if ! ours=$(php_version "$image"); then
