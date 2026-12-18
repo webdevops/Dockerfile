@@ -69,7 +69,7 @@ jobs:
           # The tags of the official PHP images, as Docker publishes them: one "Tags:" line per image, the first tag
           # has the full PHP version, for example "Tags: 8.6.1-fpm-trixie, 8.6-fpm-trixie, ...".
           library="$RUNNER_TEMP/library-php"
-          if ! curl -fsSL --retry 3 -o "$library" https://raw.githubusercontent.com/docker-library/official-images/master/library/php; then
+          if ! curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 -o "$library" https://raw.githubusercontent.com/docker-library/official-images/master/library/php; then
             echo "::warning::Could not read the official-images library of php; not waiting for the base images"
             : > "$library"
           fi
