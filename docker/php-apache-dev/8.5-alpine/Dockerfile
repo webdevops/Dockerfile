@@ -19,15 +19,16 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     --mount=type=secret,id=COMPOSER_AUTH,env=COMPOSER_AUTH \
     set -x \
     # Install development environment
-    # The downloads of Blackfire fail now and then: try the installer again up to 3 times. --retry-all-errors also
-    # repeats a download after a TLS error. The probe goes into a file first, because a retry of curl in a pipe would
+    # The downloads of Blackfire fail now and then: try the installer again up to 3 times. A failure of blackfire.io
+    # can continue for some minutes: wait 1 minute after the first attempt and 2 minutes after the second attempt.
+    # --retry-all-errors also repeats a download after a TLS error. The probe goes into a file first, because a retry of curl in a pipe would
     # give tar the first bytes twice.
     && for attempt in 1 2 3; do \
         curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o /tmp/blackfire-installer.sh https://installer.blackfire.io/installer.sh \
         && bash /tmp/blackfire-installer.sh \
         && break; \
         [ "$attempt" = 3 ] && exit 1; \
-        sleep 15; \
+        sleep $((attempt * 60)); \
     done \
     && rm -f /tmp/blackfire-installer.sh \
     # `blackfire php:install` installs the glibc probe on Alpine arm64 and with ZTS (PHP 8.6); musl cannot load it
