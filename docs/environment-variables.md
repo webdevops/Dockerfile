@@ -52,6 +52,8 @@ Images: `php-nginx`, `php-nginx-dev`, `php-apache`, `php-apache-dev`.
 | `WEB_PHP_SOCKET` | `127.0.0.1:9000` | Address of PHP-FPM that PHP requests are passed to. |
 | `WEB_PHP_TIMEOUT` | `600` | Timeout in seconds for PHP requests (`fastcgi_read_timeout` in Nginx, proxy timeout in Apache). See [Long requests](#long-requests). |
 | `SERVICE_NGINX_CLIENT_MAX_BODY_SIZE` | `50m` | Nginx `client_max_body_size`. Nginx-based images only. See [Uploads](#uploads). |
+| `APACHE_MODULES_ENABLE` | empty | `php-apache` and `php-apache-dev` only. Apache modules to enable at start, separated by commas or spaces, for example `slotmem_shm`. The suffix `_module` is optional and `-` equals `_`. On Debian this runs `a2enmod`; on Alpine it removes the comment from the module's `LoadModule` line. The module must be in the image. See [Compression](customization.md#compression) for the compression modules, which are loaded already. |
+| `NGINX_MODULES_ENABLE` | empty | `php-nginx` and `php-nginx-dev` only. Dynamic modules to load at start, separated by commas or spaces: `brotli`, `zstd` or, one by one, `brotli_filter`, `brotli_static`, `zstd_filter`, `zstd_static`. The image loads all four by default; once you set the variable, only the listed modules are loaded. Unknown names are reported as a warning in the container log. See [Compression](customization.md#compression). |
 | `WEB_NO_CACHE_PATTERN` | `\.(css\|js\|gif\|png\|jpg\|svg\|json\|xml)$` | Development images only. Files matching this regular expression are served without caching (Nginx: `expires off`, Apache: no `ETag`). |
 
 ## PHP

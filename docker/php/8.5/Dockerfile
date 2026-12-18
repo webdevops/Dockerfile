@@ -113,6 +113,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         libmcrypt4 \
         libyaml-0-2 \
         libonig5 \
+        libbrotli1 \
+        libzstd1 \
         # Dev and headers
         libavif-dev \
         libjpeg62-turbo-dev \
@@ -138,6 +140,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         libyaml-dev \
         libssl-dev \
         libonig-dev \
+        libbrotli-dev \
+        libzstd-dev \
     # Install guetzli
     && wget https://github.com/google/guetzli/archive/master.zip \
     && unzip master.zip \
@@ -192,6 +196,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         pecl/yaml \
         phpredis/phpredis \
         mongodb/mongodb-extension \
+        kjdev/brotli \
+        kjdev/zstd \
     && rm -rf /tmp/pie \
     # protobuf has no PIE package of its maintainers; build its newest release from the sources
     && PROTOBUF_RELEASE_URL="$(curl -fsSLI --proto '=https' --proto-redir '=https' --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/protocolbuffers/protobuf/releases/latest)" \
@@ -227,6 +233,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && echo extension=redis.so > /usr/local/etc/php/conf.d/redis.ini \
     && echo extension=mongodb.so > /usr/local/etc/php/conf.d/mongodb.ini \
     && echo extension=memcached.so > /usr/local/etc/php/conf.d/memcached.ini \
+    && echo extension=brotli.so > /usr/local/etc/php/conf.d/brotli.ini \
+    && echo extension=zstd.so > /usr/local/etc/php/conf.d/zstd.ini \
     && echo extension=yaml.so > /usr/local/etc/php/conf.d/yaml.ini \
     && echo extension=vips.so > /usr/local/etc/php/conf.d/vips.ini \
     && echo extension=xmlrpc.so > /usr/local/etc/php/conf.d/xmlrpc.ini \
@@ -253,6 +261,8 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         libyaml-dev \
         libssl-dev \
         libonig-dev \
+        libbrotli-dev \
+        libzstd-dev \
     && rm -f /usr/local/etc/php-fpm.d/zz-docker.conf \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer2 \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer1 --1 \

@@ -39,6 +39,8 @@
         libmcrypt4 \
         libyaml-0-2 \
         libonig5 \
+        libbrotli1 \
+        libzstd1 \
 {% if version == '8.2' or version == '8.3' %}
         libc-client2007e \
         libc-client-dev \
@@ -69,6 +71,8 @@
         libyaml-dev \
         libssl-dev \
         libonig-dev \
+        libbrotli-dev \
+        libzstd-dev \
     # Install guetzli
     && wget https://github.com/google/guetzli/archive/master.zip \
     && unzip master.zip \
@@ -134,6 +138,8 @@
     && echo extension=redis.so > /usr/local/etc/php/conf.d/redis.ini \
     && echo extension=mongodb.so > /usr/local/etc/php/conf.d/mongodb.ini \
     && echo extension=memcached.so > /usr/local/etc/php/conf.d/memcached.ini \
+    && echo extension=brotli.so > /usr/local/etc/php/conf.d/brotli.ini \
+    && echo extension=zstd.so > /usr/local/etc/php/conf.d/zstd.ini \
     && echo extension=yaml.so > /usr/local/etc/php/conf.d/yaml.ini \
 {% if version != '8.6' %}
     && echo extension=vips.so > /usr/local/etc/php/conf.d/vips.ini \
@@ -166,6 +172,8 @@
         libyaml-dev \
         libssl-dev \
         libonig-dev \
+        libbrotli-dev \
+        libzstd-dev \
     && rm -f /usr/local/etc/php-fpm.d/zz-docker.conf \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer2 \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer1 --1 \
@@ -199,6 +207,8 @@
         libgomp \
         libzip \
         libmemcached \
+        brotli-libs \
+        zstd-libs \
         yaml \
         oniguruma \
         # Build dependencies
@@ -231,6 +241,8 @@
         libmemcached-dev \
         yaml-dev \
         oniguruma-dev \
+        brotli-dev \
+        zstd-dev \
     # Install guetzli
     && wget https://github.com/google/guetzli/archive/master.zip \
     && unzip master.zip \
@@ -300,6 +312,8 @@
         imagick \
         mongodb \
         memcached \
+        brotli \
+        zstd \
 {% if version != '8.6' %}
         vips \
         xmlrpc \
@@ -335,6 +349,8 @@
         libmemcached-dev \
         yaml-dev \
         oniguruma-dev \
+        brotli-dev \
+        zstd-dev \
     && rm -f /usr/local/etc/php-fpm.d/zz-docker.conf \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer2 \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin/ --filename=composer1 --1 \

@@ -4,6 +4,75 @@ mkdir -p /var/tmp/nginx/
 # Prevent startup of nginx (ubuntu 16.04 needs it)
 ln -f -s /var/lib/nginx/logs /var/log/nginx
 
+register_nginx_module() {
+    local module_file="$1"
+    local config_file="$2"
+
+    if [[ -f "$module_file" ]]; then
+        echo "load_module $module_file;" > "/etc/nginx/modules-enabled/$config_file"
+    fi
+}
+
+enable_nginx_module() {
+    local module="$1"
+
+    module="${module//-/_}"
+    module="${module#ngx_http_}"
+    module="${module%_module}"
+
+    case "$module" in
+        brotli)
+            enable_nginx_module brotli_filter
+            enable_nginx_module brotli_static
+            ;;
+
+        brotli_filter)
+            register_nginx_module /etc/nginx/modules/ngx_http_brotli_filter_module.so 10-brotli-filter.conf
+            register_nginx_module /usr/lib/nginx/modules/ngx_http_brotli_filter_module.so 10-brotli-filter.conf
+            ;;
+
+        brotli_static)
+            register_nginx_module /etc/nginx/modules/ngx_http_brotli_static_module.so 11-brotli-static.conf
+            register_nginx_module /usr/lib/nginx/modules/ngx_http_brotli_static_module.so 11-brotli-static.conf
+            ;;
+
+        zstd)
+            enable_nginx_module zstd_filter
+            enable_nginx_module zstd_static
+            ;;
+
+        zstd_filter)
+            register_nginx_module /etc/nginx/modules/ngx_http_zstd_filter_module.so 20-zstd-filter.conf
+            register_nginx_module /usr/lib/nginx/modules/ngx_http_zstd_filter_module.so 20-zstd-filter.conf
+            ;;
+
+        zstd_static)
+            register_nginx_module /etc/nginx/modules/ngx_http_zstd_static_module.so 21-zstd-static.conf
+            register_nginx_module /usr/lib/nginx/modules/ngx_http_zstd_static_module.so 21-zstd-static.conf
+            ;;
+
+        *)
+            echo "[WARNING] Unsupported nginx module \"$module\" in NGINX_MODULES_ENABLE"
+            ;;
+    esac
+}
+
+NGINX_MODULES_ENABLE="${NGINX_MODULES_ENABLE:-}"
+NGINX_MODULES_ENABLE="${NGINX_MODULES_ENABLE//,/ }"
+
+if [[ -n "$NGINX_MODULES_ENABLE" ]]; then
+    mkdir -p /etc/nginx/modules-enabled
+    rm -f /etc/nginx/modules-enabled/*.conf
+
+    for NGINX_MODULE in $NGINX_MODULES_ENABLE; do
+        enable_nginx_module "$NGINX_MODULE"
+    done
+
+    if ! grep -q '/etc/nginx/modules-enabled/\*.conf' /etc/nginx/nginx.conf; then
+        sed -i '1i include /etc/nginx/modules-enabled/*.conf;' /etc/nginx/nginx.conf
+    fi
+fi
+
 # Replace markers
 go-replace \
     -s "<DOCUMENT_INDEX>" -r "$WEB_DOCUMENT_INDEX" \
