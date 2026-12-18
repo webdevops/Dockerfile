@@ -19,11 +19,22 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     --mount=type=secret,id=COMPOSER_AUTH,env=COMPOSER_AUTH \
     set -x \
     # Install development environment
-    && bash -c "$(curl -L https://installer.blackfire.io/installer.sh)" \
+    # The downloads of Blackfire fail now and then: try the installer again up to 3 times. --retry-all-errors also
+    # repeats a download after a TLS error. The probe goes into a file first, because a retry of curl in a pipe would
+    # give tar the first bytes twice.
+    && for attempt in 1 2 3; do \
+        curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o /tmp/blackfire-installer.sh https://installer.blackfire.io/installer.sh \
+        && bash /tmp/blackfire-installer.sh \
+        && break; \
+        [ "$attempt" = 3 ] && exit 1; \
+        sleep 15; \
+    done \
+    && rm -f /tmp/blackfire-installer.sh \
     # `blackfire php:install` installs the glibc probe on Alpine arm64 and with ZTS (PHP 8.6); musl cannot load it
     # (on arm64 since Blackfire 2026.11.3, which needs ld-linux-aarch64.so.1). Install the Alpine probe directly.
     && mkdir -p /tmp/blackfire \
-    && curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 "https://blackfire.io/api/v1/releases/probe/php/alpine/$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')/$(php -r 'echo PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_ZTS ? "-zts" : "";')" | tar xz -C /tmp/blackfire \
+    && curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o /tmp/blackfire/probe.tar.gz "https://blackfire.io/api/v1/releases/probe/php/alpine/$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')/$(php -r 'echo PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_ZTS ? "-zts" : "";')" \
+    && tar xzf /tmp/blackfire/probe.tar.gz -C /tmp/blackfire \
     && mv /tmp/blackfire/blackfire-*.so "$(php -r 'echo ini_get("extension_dir");')/blackfire.so" \
     && printf '[blackfire]\nextension=blackfire.so\nblackfire.log_level=1\n' > /usr/local/etc/php/conf.d/99-blackfire.ini \
     && rm -rf /tmp/blackfire \

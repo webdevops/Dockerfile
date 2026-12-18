@@ -19,8 +19,18 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     --mount=type=secret,id=COMPOSER_AUTH,env=COMPOSER_AUTH \
     set -x \
     # Install development environment
-    && BLACKFIRE_INSTALL_METHOD=raw bash -c "$(curl -L https://installer.blackfire.io/installer.sh)" \
-    && blackfire php:install \
+    # The downloads of Blackfire fail now and then. `blackfire php:install` exits with 0 even if it cannot download
+    # the probe, so check that PHP loads the extension, and try again up to 3 times.
+    && for attempt in 1 2 3; do \
+        curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o /tmp/blackfire-installer.sh https://installer.blackfire.io/installer.sh \
+        && BLACKFIRE_INSTALL_METHOD=raw bash /tmp/blackfire-installer.sh \
+        && blackfire php:install \
+        && php -r 'exit(extension_loaded("blackfire") ? 0 : 1);' \
+        && break; \
+        [ "$attempt" = 3 ] && exit 1; \
+        sleep 15; \
+    done \
+    && rm -f /tmp/blackfire-installer.sh \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 https://packages.tideways.com/key.gpg -o /etc/apt/keyrings/tideways.asc \
     && echo 'deb [signed-by=/etc/apt/keyrings/tideways.asc] https://packages.tideways.com/apt-packages-main any-version main' | tee /etc/apt/sources.list.d/tideways.list \
