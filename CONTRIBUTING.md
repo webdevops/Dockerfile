@@ -72,6 +72,9 @@ It logs in with the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`, the same
 Besides the nightly run, `.github/workflows/php-upstream.yaml` starts `build.yaml` on `master` when the official PHP images get a new PHP release.
 Every hour it reads `PHP_VERSION` of the image in the `FROM` line of each `docker/php/<tag>/Dockerfile` and of `webdevops/php:<tag>` and `webdevops/php-nginx:<tag>`.
 If one of ours is different or does not exist yet, it starts the build, unless a build of `master` is running or queued (pull requests do not count).
+Docker publishes the official images of a PHP release one after the other, over about an hour.
+While one of the base images does not have the PHP version that the [official-images library](https://github.com/docker-library/official-images/blob/master/library/php) lists for its tag, for amd64 or arm64, or cannot be read, the workflow does not start a build, because the build would publish that image again with the old PHP version.
+It checks again in the next run.
 It also does not start one if a build it started in the last 8 hours did not succeed, or if it already started 3 builds in that time; builds started by hand do not count.
 An image that cannot be read is skipped with a warning; the next run tries again.
 It is written by hand, not generated. Run it by hand with "dry-run" to see which tags are behind without starting a build.
