@@ -3,6 +3,9 @@
 # with PHP_VERSION of webdevops/php:<tag> and webdevops/php-nginx:<tag>. If one of them is older or does not
 # exist yet, it starts build.yaml on master, unless a build of master is already running, or a build that this
 # workflow started in the last hours failed, or it already started several. An image that cannot be read is skipped.
+# Docker publishes the official images of a PHP release one after the other over about an hour. While a base image
+# does not have the PHP version that the official-images library lists for its tag yet, the workflow does not start a
+# build: the build would publish that image again with the old PHP version.
 # A rebuild of the official images without a new PHP release (same PHP_VERSION) does not start a build; the nightly
 # build picks that up.
 name: php-upstream
@@ -62,7 +65,26 @@ jobs:
             sed -n '/^PHP_VERSION=/{s///p;q;}' <<<"$variables"
           }
 
+          # The tags of the official PHP images, as Docker publishes them: one "Tags:" line per image, the first tag
+          # has the full PHP version, for example "Tags: 8.6.1-fpm-trixie, 8.6-fpm-trixie, ...".
+          library="$RUNNER_TEMP/library-php"
+          if ! curl -fsSL --retry 3 -o "$library" https://raw.githubusercontent.com/docker-library/official-images/master/library/php; then
+            echo "::warning::Could not read the official-images library of php; not waiting for the base images"
+            : > "$library"
+          fi
+
+          # Prints the PHP version that the library lists for the tag, or nothing if the library does not list the tag
+          library_version() {
+            local tag=$1
+            awk -v tag="$tag" '/^Tags:/ {
+                sub(/^Tags:[[:space:]]*/, "")
+                n = split($0, tags, /,[[:space:]]*/)
+                for (i = 1; i <= n; i++) if (tags[i] == tag) { split(tags[1], parts, "-"); print parts[1]; exit }
+              }' "$library"
+          }
+
           outdated=""
+          pending=""
           for dockerfile in docker/php/*/Dockerfile; do
             tag=$(basename "$(dirname "$dockerfile")")
             upstream_image=$(sed -nE 's/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' "$dockerfile" | head -n1)
@@ -72,6 +94,11 @@ jobs:
             elif [ -z "$upstream" ]; then
               echo "::warning::$upstream_image has no PHP_VERSION, skipping $tag"
               continue
+            fi
+            listed=$(library_version "${upstream_image#*:}")
+            if [ -n "$listed" ] && [ "$listed" != "$upstream" ]; then
+              echo "::notice::$upstream_image has PHP $upstream, the official-images library lists PHP $listed: Docker did not publish it yet"
+              pending="$pending $upstream_image"
             fi
             for image in "webdevops/php:$tag" "webdevops/php-nginx:$tag"; do
               if ! ours=$(php_version "$image"); then
@@ -90,6 +117,10 @@ jobs:
               fi
             done
           done
+          if [ -n "$outdated" ] && [ -n "$pending" ]; then
+            echo "::notice::Not starting a build until Docker published all base images; waiting for:$pending"
+            outdated=""
+          fi
           echo "outdated=${outdated# }" >> "$GITHUB_OUTPUT"
 
       - name: 'Start build.yaml on master'
