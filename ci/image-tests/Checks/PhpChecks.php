@@ -248,6 +248,28 @@ trait PhpChecks
         self::assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $this->stdout('php -r \'echo phpversion("imagick");\''));
     }
 
+    /**
+     * apcu and redis are stable releases on all PHP versions, not a development branch or a release candidate.
+     */
+    #[DataProvider('releasedExtensions')]
+    public function testExtensionIsAStableRelease(string $extension): void
+    {
+        self::assertMatchesRegularExpression(
+            '/^\d+\.\d+\.\d+$/',
+            $this->stdout('php -r \'echo phpversion("' . $extension . '");\''),
+            $extension . ' should be a stable release',
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function releasedExtensions(): iterable
+    {
+        yield 'apcu' => ['apcu'];
+        yield 'redis' => ['redis'];
+    }
+
     public function testGraphicsMagick(): void
     {
         self::assertTrue($this->file('/usr/bin/gm')->isExecutable, '/usr/bin/gm should be executable');

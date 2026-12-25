@@ -9,16 +9,14 @@
         # until a newer release is out
         "imagick/imagick:dev-master" \
 {% if version == '8.6' %}
-        # TODO PHP 8.6: the PHP 8.6 fixes of these extensions are merged upstream but not
-        # released yet; build their development branches until a release supports PHP 8.6
-        "apcu/apcu:dev-master" \
+        apcu/apcu \
         wikimedia/excimer \
         open-telemetry/ext-opentelemetry \
+        # TODO PHP 8.6: the PHP 8.6 fixes of these extensions are merged upstream but not
+        # released yet; build their development branches until a release supports PHP 8.6
         "php-memcached/php-memcached:dev-master" \
         "pecl/yaml:dev-php7" \
-        # TODO PHP 8.6: the release candidates of phpredis 6.4 are its first releases with the
-        # PHP 8.6 fixes; switch to phpredis/phpredis once a stable 6.4 is out
-        "phpredis/phpredis:6.4.0RC3" \
+        phpredis/phpredis \
 {% else %}
         apcu/apcu \
         wikimedia/excimer \

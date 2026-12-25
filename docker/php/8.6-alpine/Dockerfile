@@ -187,16 +187,14 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
         # version and does not build against PHP 8.6; build its development branch, which fixes both,
         # until a newer release is out
         "imagick/imagick:dev-master" \
-        # TODO PHP 8.6: the PHP 8.6 fixes of these extensions are merged upstream but not
-        # released yet; build their development branches until a release supports PHP 8.6
-        "apcu/apcu:dev-master" \
+        apcu/apcu \
         wikimedia/excimer \
         open-telemetry/ext-opentelemetry \
+        # TODO PHP 8.6: the PHP 8.6 fixes of these extensions are merged upstream but not
+        # released yet; build their development branches until a release supports PHP 8.6
         "php-memcached/php-memcached:dev-master" \
         "pecl/yaml:dev-php7" \
-        # TODO PHP 8.6: the release candidates of phpredis 6.4 are its first releases with the
-        # PHP 8.6 fixes; switch to phpredis/phpredis once a stable 6.4 is out
-        "phpredis/phpredis:6.4.0RC3" \
+        phpredis/phpredis \
         mongodb/mongodb-extension \
     && rm -rf /tmp/pie \
     # protobuf has no PIE package of its maintainers; build its newest release from the sources
