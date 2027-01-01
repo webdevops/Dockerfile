@@ -80,6 +80,7 @@ final class TestImageCommandTest extends TestCase
 
     public function testInterruptionStopsPhpUnitAndThenRemovesTheContainersOfTheRun(): void
     {
+        /** @var list<string> $steps the callbacks below add to it by reference */
         $steps = [];
         $testImage = null;
         $testImage = new TestImageCommand(
