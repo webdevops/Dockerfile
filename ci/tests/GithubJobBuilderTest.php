@@ -400,7 +400,7 @@ final class GithubJobBuilderTest extends TestCase
         $job = new GithubJobBuilder(self::ROOT)->getBlackfireDownloadConfig(['cli/linux/amd64', 'probe/php/linux/amd64/84']);
         $download = $this->steps(['job' => $job], 'job')['Download the Blackfire files'];
         $directory = sys_get_temp_dir() . '/blackfire-download-test-' . getmypid();
-        mkdir($directory . '/bin', 0777, true);
+        mkdir($directory . '/bin', 0700, true);
         // curl gives the CLI and fails for the probe, and sleep does not wait.
         file_put_contents(
             $directory . '/bin/curl',
@@ -408,9 +408,9 @@ final class GithubJobBuilderTest extends TestCase
         );
         file_put_contents($directory . '/bin/sleep', "#!/bin/sh\n");
         file_put_contents($directory . '/bin/tar', "#!/bin/sh\nexit 0\n");
-        chmod($directory . '/bin/curl', 0755);
-        chmod($directory . '/bin/sleep', 0755);
-        chmod($directory . '/bin/tar', 0755);
+        chmod($directory . '/bin/curl', 0700);
+        chmod($directory . '/bin/sleep', 0700);
+        chmod($directory . '/bin/tar', 0700);
 
         try {
             $process = proc_open(
