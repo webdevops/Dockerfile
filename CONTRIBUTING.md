@@ -79,6 +79,12 @@ It also does not start one if a build it started in the last 8 hours did not suc
 An image that cannot be read is skipped with a warning; the next run tries again.
 It is written by hand, not generated. Run it by hand with "dry-run" to see which tags are behind without starting a build.
 
+The downloads of Blackfire fail now and then on the runners, sometimes for some minutes.
+So the job "Download Blackfire" downloads the Blackfire CLI and the PHP probes once per run and passes them on as an artifact.
+The images that install Blackfire (`php-dev`, `php-apache-dev` and `php-nginx-dev`) wait for it and give the files to the build as the build context `blackfire`.
+Their Dockerfiles mount that context and install the files from it; a build without it, such as `docker build` on your computer, downloads the files from blackfire.io.
+If a file cannot be downloaded after 5 attempts, the job shows a warning, and the image builds download that file themselves.
+
 The build steps pass the token of the run (`GITHUB_TOKEN`) to Docker as the build secret `COMPOSER_AUTH`, for PIE (see [PHP extension builds](#php-extension-builds)).
 The token may only read the repository; only the jobs that push images to ghcr.io may also write packages there.
 

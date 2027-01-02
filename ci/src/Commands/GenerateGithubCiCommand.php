@@ -75,6 +75,7 @@ class GenerateGithubCiCommand extends Command
         $this->jobs = [];
         $this->output = $output;
         $tree = $this->buildTree();
+        $blackfireFiles = GithubJobBuilder::blackfireFiles(array_map(fn (Node $node): array => $node->toArray(), $tree->getNodes()));
         foreach ($tree->getRootNodes() as $rootNode) {
             $this->traverse($rootNode);
         }
@@ -86,6 +87,7 @@ class GenerateGithubCiCommand extends Command
             'check-ci-code' => $this->jobBuilder->getCodeCheckConfig(),
             GithubJobBuilder::DOCKER_HUB_JOB => $this->jobBuilder->getDockerHubDescriptionConfig(new Config($this->rootPath)->repositories()),
             GithubJobBuilder::IMAGE_TEST_RUNNER_JOB => $this->jobBuilder->getImageTestRunnerConfig(),
+            ...($blackfireFiles !== [] ? [GithubJobBuilder::BLACKFIRE_JOB => $this->jobBuilder->getBlackfireDownloadConfig($blackfireFiles)] : []),
             ...$this->jobs,
         ];
         $buildYaml = [

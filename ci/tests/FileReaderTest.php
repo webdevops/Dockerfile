@@ -205,6 +205,13 @@ final class FileReaderTest extends TestCase
         );
     }
 
+    public function testImageThatMountsTheBuildContextBlackfireInstallsBlackfire(): void
+    {
+        self::assertTrue($this->info('php-nginx-dev/8.5-alpine')['blackfire']);
+        self::assertSame('webdevops/php-nginx:8.5-alpine', $this->info('php-nginx-dev/8.5-alpine')['imageParent'], 'the stage blackfire is no parent');
+        self::assertFalse($this->info('php-nginx/8.5-alpine')['blackfire']);
+    }
+
     public function testAutoLatestTag(): void
     {
         self::assertSame('ubuntu-22.04', new FileReader(self::ROOT)->autoLatestTag());

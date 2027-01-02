@@ -154,6 +154,9 @@ class FileReader
             'imageDependencies' => [],
             // Image of the last FROM line, which the final stage builds on, e.g. "php:8.5-fpm-bookworm"
             'baseImage' => null,
+            // The RUN instruction that installs Blackfire mounts the build context "blackfire", see
+            // GithubJobBuilder::BLACKFIRE_JOB
+            'blackfire' => preg_match('/--mount=type=bind,from=blackfire,/', $content) === 1,
         ];
 
         // Only internal images must be contained in build tree
