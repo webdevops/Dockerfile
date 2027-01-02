@@ -2,13 +2,16 @@
 
 namespace Webdevops\Build;
 
+use RuntimeException;
 use Webdevops\Build\DockerHub\Repository;
 
 use function array_filter;
+use function array_unique;
 use function array_values;
 use function dirname;
 use function implode;
 use function str_replace;
+use function version_compare;
 
 class GithubJobBuilder
 {
@@ -38,9 +41,67 @@ class GithubJobBuilder
      */
     private const string ARCH_SUFFIX = '-${{ matrix.arch }}';
 
+    /**
+     * The actions that pass files on between the jobs of a run
+     */
+    private const string UPLOAD_ARTIFACT_ACTION = 'actions/upload-artifact@v7';
+
+    private const string DOWNLOAD_ARTIFACT_ACTION = 'actions/download-artifact@v8';
+
     public const string IMAGE_TEST_RUNNER_JOB = 'image-test-runner';
 
     public const string DOCKER_HUB_JOB = 'dockerhub-description';
+
+    /**
+     * The downloads of Blackfire fail now and then on the runners, and a failure of blackfire.io can continue for some
+     * minutes. This job downloads the files of Blackfire once per run, for all images that install Blackfire, and
+     * passes them on as an artifact. The image jobs give the files to the build as the build context "blackfire", which
+     * the Dockerfiles mount (the macro blackfire in template/Dockerfile/images/php.twig).
+     *
+     * If a download still fails after some attempts, the job fails, and the image jobs that install Blackfire do not
+     * start: one failed job instead of many image builds that each try blackfire.io again. The download in the
+     * Dockerfiles is for builds without the build context, for example a local build.
+     */
+    public const string BLACKFIRE_JOB = 'blackfire-downloads';
+
+    /**
+     * The files of BLACKFIRE_JOB, relative to the checkout like getCiImagePath(), in the paths of
+     * https://blackfire.io/api/v1/releases/.
+     */
+    private const string BLACKFIRE_PATH = '.ci-blackfire';
+
+    /**
+     * The official PHP images are ZTS from this PHP version, on Debian and Alpine: their PHP loads the probe with ZTS.
+     */
+    private const string BLACKFIRE_ZTS_FROM = '8.6';
+
+    /**
+     * An attempt at blackfire.io can fail for some minutes: try each file 5 times and wait longer after each attempt.
+     * tar checks that the file is a complete archive. Stop at the first file that fails: if blackfire.io is down, the
+     * other files fail too, and the job must fail before its timeout, see condition().
+     */
+    private const string BLACKFIRE_DOWNLOAD = <<<'BASH'
+        while read -r file; do
+          target="$BLACKFIRE_PATH/$file"
+          mkdir -p "$(dirname "$target")"
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o "$target" "https://blackfire.io/api/v1/releases/$file" \
+              && tar -tzf "$target" > /dev/null; then
+              continue 2
+            fi
+            rm -f "$target"
+            if [[ "$attempt" != 5 ]]; then sleep $((attempt * 30)); fi
+          done
+          echo "::error::Could not download $file from blackfire.io."
+          exit 1
+        done <<< "$BLACKFIRE_FILES"
+        BASH;
+
+    /**
+     * The job BLACKFIRE_JOB stops after this time. It takes less than a minute; a download that fails 5 times waits
+     * 5 minutes.
+     */
+    private const int BLACKFIRE_JOB_TIMEOUT_MINUTES = 20;
 
     /**
      * Logs in to Docker Hub with DOCKERHUB_USERNAME and DOCKERHUB_TOKEN, masks the access token in the log and hands it
@@ -157,15 +218,15 @@ class GithubJobBuilder
         $imageTests = $this->imageTests($node);
 
         $jobId = GithubJobBuilder::toJobId($node['name']);
-        $hasParent = (bool)($node['parent'] ?? null);
         $imageDependencies = $this->imageDependencies($node);
         $hasImageDependencies = $imageDependencies !== [];
         $hasChildren = !empty($node['hasChildren']);
-        $parentJobId = $hasParent ? GithubJobBuilder::toJobId($node['parent']) : null;
-        $needs = $hasParent ? $parentJobId . '_publish' : 'validate-automation';
-        if ($imageTests !== null) {
-            $needs = [$needs, self::IMAGE_TEST_RUNNER_JOB];
-        }
+        $blackfire = !empty($node['blackfire']);
+        $needs = $this->needs($node, $imageTests !== null, $blackfire);
+        // The export must use the same build contexts as the tested build, see "Export image (OCI layout)"
+        $exportContexts = $hasImageDependencies || $blackfire
+            ? ['build-contexts' => $this->buildContexts($imageDependencies, $blackfire)]
+            : [];
 
         $pushTags = [];
         $pushTags[] = '-t "' . $node['id'] . '"';
@@ -192,8 +253,7 @@ class GithubJobBuilder
                 ],
                 'name' => $node['name'] . ' (${{ matrix.arch }})',
                 'needs' => $needs,
-                // even run if previous job skipped
-                'if' => '${{ !failure() && !cancelled() }}',
+                'if' => $this->condition($blackfire),
                 // The steps run on the runner itself, not in a container: the runner images for amd64 and arm64 have
                 // Docker, Buildx, git and make.
                 'runs-on' => '${{ matrix.runner }}',
@@ -209,12 +269,16 @@ class GithubJobBuilder
                             ],
                             ['uses' => 'docker/setup-buildx-action@v4'],
                             ...$this->downloadParentImageSteps($imageDependencies),
+                            ...($blackfire ? $this->blackfireSteps() : []),
                             array_filter([
                                 'name' => 'Build (load locally)',
                                 'if' => $hasImageDependencies ? '${{ github.ref == \'refs/heads/master\' }}' : null,
                                 'uses' => 'docker/build-push-action@v7',
                                 'env' => self::COMPOSER_AUTH_ENV,
-                                'with' => $this->buildPushWith($node),
+                                'with' => array_merge(
+                                    $this->buildPushWith($node),
+                                    $blackfire ? ['build-contexts' => $this->buildContexts([], true)] : [],
+                                ),
                             ], fn (array|string|null $value): bool => $value !== null),
                             $hasImageDependencies ? [
                                 'name' => 'Build (load locally, from parent artifact)',
@@ -223,7 +287,7 @@ class GithubJobBuilder
                                 'env' => self::COMPOSER_AUTH_ENV,
                                 'with' => array_merge(
                                     $this->buildPushWith($node),
-                                    ['build-contexts' => $this->buildContexts($imageDependencies)],
+                                    ['build-contexts' => $this->buildContexts($imageDependencies, $blackfire)],
                                 ),
                             ] : null,
                             ...($imageTests ? $this->imageTestRunnerSteps() : []),
@@ -262,14 +326,14 @@ class GithubJobBuilder
                                     // silently re-resolves FROM/COPY --from references against the
                                     // published registry images and the exported artifact no
                                     // longer reflects the tested result.
-                                    $hasImageDependencies ? ['build-contexts' => $this->buildContexts($imageDependencies)] : [],
+                                    $exportContexts,
                                     ['outputs' => 'type=oci,tar=false,name=' . self::PARENT_OCI_TAG . ',dest=' . $this->getCiImagePath($node['id'])],
                                 ),
                             ] : null,
                             $hasChildren ? [
                                 'name' => 'Upload image (OCI layout)',
                                 'if' => '${{ github.ref != \'refs/heads/master\' }}',
-                                'uses' => 'actions/upload-artifact@v7',
+                                'uses' => self::UPLOAD_ARTIFACT_ACTION,
                                 'with' => [
                                     'name' => $this->getCiImageArtifactName($node['id']),
                                     'path' => $this->getCiImagePath($node['id']),
@@ -322,6 +386,38 @@ class GithubJobBuilder
                 ],
             ],
         ];
+    }
+
+    /**
+     * The jobs that the image job of $node waits for: the publish job of its parent, or the validation for an image
+     * without a parent, and the jobs that pass on the image test runner and the files of Blackfire.
+     *
+     * @param array<string, mixed> $node
+     * @return string|list<string>
+     */
+    private function needs(array $node, bool $imageTests, bool $blackfire): string|array
+    {
+        $needs = empty($node['parent']) ? 'validate-automation' : GithubJobBuilder::toJobId($node['parent']) . '_publish';
+        if (!$imageTests && !$blackfire) {
+            return $needs;
+        }
+
+        return array_values(array_filter([
+            $needs,
+            $imageTests ? self::IMAGE_TEST_RUNNER_JOB : null,
+            $blackfire ? self::BLACKFIRE_JOB : null,
+        ]));
+    }
+
+    /**
+     * Run the image job even if the jobs that it needs were skipped. An image that installs Blackfire needs the files of
+     * BLACKFIRE_JOB: if that job timed out, it is cancelled, and !failure() does not stop the image job.
+     */
+    private function condition(bool $blackfire): string
+    {
+        return $blackfire
+            ? "\${{ !failure() && !cancelled() && needs." . self::BLACKFIRE_JOB . ".result == 'success' }}"
+            : '${{ !failure() && !cancelled() }}';
     }
 
     public static function toJobId(string $name): string
@@ -454,7 +550,7 @@ class GithubJobBuilder
         return array_map(fn (string $imageId): array => [
             'name' => 'Download parent image (OCI layout): ' . $imageId,
             'if' => '${{ github.ref != \'refs/heads/master\' }}',
-            'uses' => 'actions/download-artifact@v8',
+            'uses' => self::DOWNLOAD_ARTIFACT_ACTION,
             'with' => [
                 'name' => $this->getCiImageArtifactName($imageId),
                 'path' => $this->getCiImagePath($imageId),
@@ -494,13 +590,19 @@ class GithubJobBuilder
      * build and OCI export alike), otherwise a later invocation silently
      * resolves a dependency from the registry again.
      *
+     * With $blackfire, it also gives the files of BLACKFIRE_JOB as the build context "blackfire".
+     *
      * @param array<string, string> $imageDependencies
      */
-    private function buildContexts(array $imageDependencies): string
+    private function buildContexts(array $imageDependencies, bool $blackfire): string
     {
         $lines = [];
         foreach ($imageDependencies as $literalRef => $imageId) {
             $lines[] = $literalRef . '=oci-layout://' . $this->getCiImagePath($imageId) . ':' . self::PARENT_OCI_TAG;
+        }
+
+        if ($blackfire) {
+            $lines[] = 'blackfire=' . self::BLACKFIRE_PATH;
         }
 
         return implode("\n", $lines);
@@ -537,7 +639,7 @@ class GithubJobBuilder
             [
                 'name' => 'Download the image test runner',
                 'id' => 'download-image-test-runner',
-                'uses' => 'actions/download-artifact@v8',
+                'uses' => self::DOWNLOAD_ARTIFACT_ACTION,
                 'continue-on-error' => true,
                 'with' => [
                     'name' => $this->imageTestRunnerName(),
@@ -562,6 +664,111 @@ class GithubJobBuilder
                     'load' => true,
                     'tags' => self::IMAGE_TEST_RUNNER,
                     'cache-from' => self::GHA_CACHE_SCOPE . $this->imageTestRunnerName(),
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Steps of an image job that install Blackfire: they download the files of BLACKFIRE_JOB. If the artifact is
+     * missing, the directory stays empty and the build downloads the files itself.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function blackfireSteps(): array
+    {
+        return [
+            [
+                'name' => 'Create the directory of the Blackfire files',
+                'run' => 'mkdir -p ' . self::BLACKFIRE_PATH,
+            ],
+            [
+                'name' => 'Download the Blackfire files',
+                'uses' => self::DOWNLOAD_ARTIFACT_ACTION,
+                // If the download of the artifact fails, the build downloads the files from blackfire.io.
+                'continue-on-error' => true,
+                'with' => [
+                    'name' => self::BLACKFIRE_JOB,
+                    'path' => self::BLACKFIRE_PATH,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * The files that BLACKFIRE_JOB downloads for the images that install Blackfire, in the paths of
+     * https://blackfire.io/api/v1/releases/: the CLI and the PHP probes for both architectures. The probe is for the
+     * PHP version of the tag (e.g. "8.4" or "8.4-alpine"), for Alpine or glibc, and with ZTS from BLACKFIRE_ZTS_FROM. If
+     * that rule is wrong for an image, the build of that image downloads its probe from blackfire.io itself.
+     *
+     * @param iterable<array<string, mixed>> $nodes nodes from FileReader::getInfo()
+     * @return list<string>
+     */
+    public static function blackfireFiles(iterable $nodes): array
+    {
+        $files = [];
+        foreach ($nodes as $node) {
+            if (empty($node['blackfire'])) {
+                continue;
+            }
+
+            if (preg_match('/^(\d+)\.(\d+)(-alpine)?$/', (string)$node['tag'], $matches) !== 1) {
+                throw new RuntimeException(sprintf(
+                    '%s installs Blackfire, but its tag does not name the PHP version: "<major>.<minor>" or "<major>.<minor>-alpine".',
+                    $node['id'],
+                ));
+            }
+
+            $os = isset($matches[3]) ? 'alpine' : 'linux';
+            $version = $matches[1] . '.' . $matches[2];
+            $zts = version_compare($version, self::BLACKFIRE_ZTS_FROM, '>=') ? '-zts' : '';
+            foreach (self::PLATFORMS as $platform) {
+                $files[] = 'cli/linux/' . $platform['arch'];
+                $files[] = 'probe/php/' . $os . '/' . $platform['arch'] . '/' . $matches[1] . $matches[2] . $zts;
+            }
+        }
+
+        $files = array_values(array_unique($files));
+        sort($files);
+        return $files;
+    }
+
+    /**
+     * The job BLACKFIRE_JOB: downloads $files from blackfire.io and passes them on as an artifact.
+     *
+     * @param list<string> $files from blackfireFiles()
+     * @return array<string, mixed>
+     */
+    public function getBlackfireDownloadConfig(array $files): array
+    {
+        return [
+            'name' => 'Download Blackfire',
+            'runs-on' => 'ubuntu-latest',
+            'timeout-minutes' => self::BLACKFIRE_JOB_TIMEOUT_MINUTES,
+            'steps' => [
+                [
+                    'name' => 'Download the Blackfire files',
+                    'env' => [
+                        'BLACKFIRE_PATH' => self::BLACKFIRE_PATH,
+                        'BLACKFIRE_FILES' => implode("\n", $files),
+                    ],
+                    'run' => self::BLACKFIRE_DOWNLOAD,
+                ],
+                [
+                    'name' => 'Upload the Blackfire files',
+                    'uses' => self::UPLOAD_ARTIFACT_ACTION,
+                    'with' => [
+                        'name' => self::BLACKFIRE_JOB,
+                        'path' => self::BLACKFIRE_PATH,
+                        'retention-days' => 1,
+                        // A rerun must replace the files of the previous attempt.
+                        'overwrite' => true,
+                        // The files are compressed already.
+                        'compression-level' => 0,
+                        // BLACKFIRE_PATH starts with a dot, and upload-artifact ignores hidden files by default.
+                        'include-hidden-files' => true,
+                        'if-no-files-found' => 'error',
+                    ],
                 ],
             ],
         ];
@@ -612,7 +819,7 @@ class GithubJobBuilder
                 [
                     'name' => 'Upload the image test runner',
                     'if' => '${{ steps.build-image-test-runner.outcome == \'success\' }}',
-                    'uses' => 'actions/upload-artifact@v7',
+                    'uses' => self::UPLOAD_ARTIFACT_ACTION,
                     'continue-on-error' => true,
                     'with' => [
                         'name' => $this->imageTestRunnerName(),

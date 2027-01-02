@@ -3,6 +3,10 @@
 #    -- automatically generated  --
 #+++++++++++++++++++++++++++++++++++++++
 
+# The files of Blackfire for the RUN instruction that installs it, see the macro blackfire in images/php.twig. The stage
+# is empty: a build without the build context "blackfire" downloads the files itself.
+FROM scratch AS blackfire
+
 FROM webdevops/php-apache:8.3-alpine
 
 ENV WEB_DOCUMENT_ROOT=/app \
@@ -16,28 +20,42 @@ ENV WEB_NO_CACHE_PATTERN="\.(css|js|gif|png|jpg|svg|json|xml)$"
 COPY conf/ /opt/docker/
 
 RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
+    --mount=type=bind,from=blackfire,target=/mnt/blackfire-downloads \
     --mount=type=secret,id=COMPOSER_AUTH,env=COMPOSER_AUTH \
     set -x \
     # Install development environment
-    # The downloads of Blackfire fail now and then: try the installer again up to 3 times. A failure of blackfire.io
-    # can continue for some minutes: wait 1 minute after the first attempt and 2 minutes after the second attempt.
-    # --retry-all-errors also repeats a download after a TLS error. The probe goes into a file first, because a retry of curl in a pipe would
-    # give tar the first bytes twice.
-    && for attempt in 1 2 3; do \
-        curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o /tmp/blackfire-installer.sh https://installer.blackfire.io/installer.sh \
-        && bash /tmp/blackfire-installer.sh \
-        && break; \
-        [ "$attempt" = 3 ] && exit 1; \
-        sleep $((attempt * 60)); \
-    done \
-    && rm -f /tmp/blackfire-installer.sh \
-    # `blackfire php:install` installs the glibc probe on Alpine arm64 and with ZTS (PHP 8.6); musl cannot load it
-    # (on arm64 since Blackfire 2026.11.3, which needs ld-linux-aarch64.so.1). Install the Alpine probe directly.
-    && mkdir -p /tmp/blackfire \
-    && curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o /tmp/blackfire/probe.tar.gz "https://blackfire.io/api/v1/releases/probe/php/alpine/$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')/$(php -r 'echo PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_ZTS ? "-zts" : "";')" \
-    && tar xzf /tmp/blackfire/probe.tar.gz -C /tmp/blackfire \
-    && mv /tmp/blackfire/blackfire-*.so "$(php -r 'echo ini_get("extension_dir");')/blackfire.so" \
-    && printf '[blackfire]\nextension=blackfire.so\nblackfire.log_level=1\n' > /usr/local/etc/php/conf.d/99-blackfire.ini \
+    # Blackfire: the CLI, which also contains the agent, and the PHP probe. The build of the CI downloads these files
+    # once per run and gives them to the build in the build context "blackfire" (GithubJobBuilder::BLACKFIRE_JOB), in
+    # the paths of https://blackfire.io/api/v1/releases/. Without that build context, download the files from
+    # blackfire.io. A failure of blackfire.io can continue for some minutes: wait 1 minute after the first attempt and
+    # 2 minutes after the second attempt. --retry-all-errors also repeats a download after a TLS error.
+    # Install the probe directly and not with `blackfire php:install`: that command exits with 0 even if it cannot
+    # download the probe, and on Alpine arm64 and with ZTS (PHP 8.6) it installs the glibc probe, which musl cannot
+    # load.
+    && blackfire_file() { \
+        file="$1"; \
+        target="$2"; \
+        if [ -f "/mnt/blackfire-downloads/$file" ]; then cp "/mnt/blackfire-downloads/$file" "$target"; return; fi; \
+        for attempt in 1 2 3; do \
+            curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors \
+                -o "$target" "https://blackfire.io/api/v1/releases/$file" \
+                && return; \
+            [ "$attempt" = 3 ] && return 1; \
+            sleep $((attempt * 60)); \
+        done; \
+    } \
+    && blackfire_arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" \
+    && blackfire_php="$(php -r 'echo PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_ZTS ? "-zts" : "";')" \
+    && mkdir -p /tmp/blackfire/cli /tmp/blackfire/probe /etc/blackfire /var/run/blackfire \
+    && blackfire_file "cli/linux/$blackfire_arch" /tmp/blackfire/cli.tar.gz \
+    && tar xzf /tmp/blackfire/cli.tar.gz -C /tmp/blackfire/cli \
+    && install -m 0755 /tmp/blackfire/cli/blackfire /usr/bin/blackfire \
+    && blackfire_file "probe/php/alpine/$blackfire_arch/$blackfire_php" /tmp/blackfire/probe.tar.gz \
+    && tar xzf /tmp/blackfire/probe.tar.gz -C /tmp/blackfire/probe \
+    && mv /tmp/blackfire/probe/blackfire-*.so "$(php -r 'echo ini_get("extension_dir");')/blackfire.so" \
+    && printf '[blackfire]\nextension=blackfire.so\nblackfire.log_level=1\n' \
+        > /usr/local/etc/php/conf.d/99-blackfire.ini \
+    && php -r 'exit(extension_loaded("blackfire") ? 0 : 1);' \
     && rm -rf /tmp/blackfire \
     && apk-install \
         linux-headers \

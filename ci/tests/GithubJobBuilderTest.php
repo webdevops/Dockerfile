@@ -7,12 +7,24 @@ namespace Webdevops\Build\Tests;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Webdevops\Build\DockerHub\Repository;
 use Webdevops\Build\GithubJobBuilder;
 
 use function array_filter;
 use function array_keys;
+use function chmod;
+use function escapeshellarg;
+use function exec;
+use function file_put_contents;
+use function getenv;
+use function getmypid;
+use function mkdir;
+use function proc_close;
+use function proc_open;
 use function str_starts_with;
+use function stream_get_contents;
+use function sys_get_temp_dir;
 
 #[CoversClass(GithubJobBuilder::class)]
 final class GithubJobBuilderTest extends TestCase
@@ -299,6 +311,135 @@ final class GithubJobBuilderTest extends TestCase
             'if-no-files-found' => 'error',
         ], $steps['Upload image (OCI layout)']['with']);
         self::assertArrayNotHasKey('Export image (OCI layout)', $this->steps($this->jobs()));
+    }
+
+    public function testImageThatInstallsBlackfireGetsTheFilesOfTheBlackfireJob(): void
+    {
+        $jobs = $this->jobs([
+            'blackfire' => true,
+            'hasChildren' => true,
+            'imageParent' => 'webdevops/toolbox:latest',
+            'imageParentRef' => 'webdevops/toolbox:latest',
+        ]);
+        $steps = $this->steps($jobs);
+
+        self::assertSame(['toolbox_latest_publish', 'image-test-runner', 'blackfire-downloads'], $jobs['base_alpine']['needs']);
+        self::assertSame(
+            "\${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}",
+            $jobs['base_alpine']['if'],
+            'a Blackfire job that timed out is cancelled, and !failure() does not stop the image jobs',
+        );
+        self::assertSame('mkdir -p .ci-blackfire', $steps['Create the directory of the Blackfire files']['run']);
+        self::assertSame(['name' => 'blackfire-downloads', 'path' => '.ci-blackfire'], $steps['Download the Blackfire files']['with']);
+        self::assertTrue($steps['Download the Blackfire files']['continue-on-error'], 'without the files, the build downloads them itself');
+        self::assertArrayNotHasKey('if', $steps['Download the Blackfire files'], 'also on master');
+        self::assertSame('blackfire=.ci-blackfire', $steps['Build (load locally)']['with']['build-contexts']);
+        $parentContext = 'webdevops/toolbox:latest=oci-layout://.ci-oci-image/toolbox_latest:ci-parent-image' . "\n" . 'blackfire=.ci-blackfire';
+        self::assertSame($parentContext, $steps['Build (load locally, from parent artifact)']['with']['build-contexts']);
+        self::assertSame($parentContext, $steps['Export image (OCI layout)']['with']['build-contexts'], 'the same contexts as the tested build');
+    }
+
+    public function testImageWithoutBlackfireDoesNotWaitForTheBlackfireJob(): void
+    {
+        $jobs = $this->jobs();
+
+        self::assertNotContains('blackfire-downloads', $jobs['base_alpine']['needs']);
+        self::assertSame('${{ !failure() && !cancelled() }}', $jobs['base_alpine']['if']);
+        self::assertArrayNotHasKey('Download the Blackfire files', $this->steps($jobs));
+        self::assertArrayNotHasKey('build-contexts', $this->steps($jobs)['Build (load locally)']['with']);
+    }
+
+    public function testBlackfireFilesAreTheCliAndTheProbesOfThePhpVersionsOfTheTags(): void
+    {
+        self::assertSame([
+            'cli/linux/amd64',
+            'cli/linux/arm64',
+            'probe/php/alpine/amd64/85',
+            'probe/php/alpine/amd64/86-zts',
+            'probe/php/alpine/arm64/85',
+            'probe/php/alpine/arm64/86-zts',
+            'probe/php/linux/amd64/84',
+            'probe/php/linux/amd64/86-zts',
+            'probe/php/linux/arm64/84',
+            'probe/php/linux/arm64/86-zts',
+        ], GithubJobBuilder::blackfireFiles([
+            ['id' => 'webdevops/php-dev:8.5-alpine', 'tag' => '8.5-alpine', 'blackfire' => true],
+            ['id' => 'webdevops/php-nginx-dev:8.5-alpine', 'tag' => '8.5-alpine', 'blackfire' => true],
+            ['id' => 'webdevops/php-dev:8.4', 'tag' => '8.4', 'blackfire' => true],
+            ['id' => 'webdevops/php-dev:8.6', 'tag' => '8.6', 'blackfire' => true],
+            ['id' => 'webdevops/php-dev:8.6-alpine', 'tag' => '8.6-alpine', 'blackfire' => true],
+            ['id' => 'webdevops/php:8.3', 'tag' => '8.3', 'blackfire' => false],
+        ]), 'only the probe that the PHP of the image loads: with ZTS from PHP 8.6');
+    }
+
+    public function testBlackfireImageWithoutThePhpVersionInTheTagIsAnError(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('webdevops/php-dev:latest installs Blackfire, but its tag does not name the PHP version');
+
+        GithubJobBuilder::blackfireFiles([['id' => 'webdevops/php-dev:latest', 'tag' => 'latest', 'blackfire' => true]]);
+    }
+
+    public function testBlackfireJobDownloadsTheFilesOnceAndPassesThemOn(): void
+    {
+        $job = new GithubJobBuilder(self::ROOT)->getBlackfireDownloadConfig(['cli/linux/amd64', 'probe/php/linux/amd64/84']);
+        $steps = $this->steps(['job' => $job], 'job');
+
+        self::assertArrayNotHasKey('needs', $job, 'starts with the run');
+        self::assertArrayNotHasKey('strategy', $job, 'once for both architectures');
+        self::assertSame(20, $job['timeout-minutes']);
+        self::assertSame(
+            ['BLACKFIRE_PATH' => '.ci-blackfire', 'BLACKFIRE_FILES' => "cli/linux/amd64\nprobe/php/linux/amd64/84"],
+            $steps['Download the Blackfire files']['env'],
+        );
+        self::assertStringContainsString('https://blackfire.io/api/v1/releases/$file', $steps['Download the Blackfire files']['run']);
+        self::assertSame('error', $steps['Upload the Blackfire files']['with']['if-no-files-found']);
+        self::assertSame('blackfire-downloads', $steps['Upload the Blackfire files']['with']['name']);
+        self::assertSame('.ci-blackfire', $steps['Upload the Blackfire files']['with']['path']);
+        self::assertTrue($steps['Upload the Blackfire files']['with']['overwrite'], 'a rerun replaces the files');
+        self::assertTrue(
+            $steps['Upload the Blackfire files']['with']['include-hidden-files'],
+            'the path of the files starts with a dot, and upload-artifact ignores hidden files by default',
+        );
+    }
+
+    public function testBlackfireJobFailsIfAFileCannotBeDownloaded(): void
+    {
+        $job = new GithubJobBuilder(self::ROOT)->getBlackfireDownloadConfig(['cli/linux/amd64', 'probe/php/linux/amd64/84', 'probe/php/linux/amd64/85']);
+        $download = $this->steps(['job' => $job], 'job')['Download the Blackfire files'];
+        $directory = sys_get_temp_dir() . '/blackfire-download-test-' . getmypid();
+        mkdir($directory . '/bin', 0700, true);
+        // curl gives the CLI and fails for the probe, and sleep does not wait.
+        file_put_contents(
+            $directory . '/bin/curl',
+            "#!/bin/sh\ncase \"\$*\" in *cli/linux/amd64) echo cli | gzip > \"\$(echo \"\$*\" | sed 's/.* -o \\([^ ]*\\) .*/\\1/')\" ;; *) exit 22 ;; esac\n",
+        );
+        file_put_contents($directory . '/bin/sleep', "#!/bin/sh\n");
+        file_put_contents($directory . '/bin/tar', "#!/bin/sh\nexit 0\n");
+        chmod($directory . '/bin/curl', 0700);
+        chmod($directory . '/bin/sleep', 0700);
+        chmod($directory . '/bin/tar', 0700);
+
+        try {
+            $process = proc_open(
+                ['bash', '-e', '-c', $download['run']],
+                [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+                $pipes,
+                $directory,
+                $download['env'] + ['PATH' => $directory . '/bin:' . getenv('PATH')],
+            );
+            self::assertIsResource($process);
+            $output = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+            $exitCode = proc_close($process);
+
+            self::assertSame(1, $exitCode, $output);
+            self::assertStringContainsString('::error::Could not download probe/php/linux/amd64/84 from blackfire.io', $output);
+            self::assertStringNotContainsString('cli/linux/amd64', $output, 'the CLI was downloaded');
+            self::assertFileExists($directory . '/.ci-blackfire/cli/linux/amd64');
+            self::assertStringNotContainsString('probe/php/linux/amd64/85', $output, 'the job stops at the first file that fails, before its timeout');
+        } finally {
+            exec('rm -rf ' . escapeshellarg($directory));
+        }
     }
 
     public function testPublishPushesEveryTagToBothRegistries(): void

@@ -1,2 +1,7 @@
 {% import 'docker.twig' as docker %}
+FROM scratch AS blackfire
+
 {{ docker.from("php-nginx", "8.5-alpine") }}
+
+RUN --mount=type=bind,from=blackfire,target=/mnt/blackfire-downloads \
+    ls /mnt/blackfire-downloads

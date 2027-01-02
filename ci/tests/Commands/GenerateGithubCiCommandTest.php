@@ -34,6 +34,7 @@ final class GenerateGithubCiCommandTest extends TestCase
         'check-ci-code',
         'dockerhub-description',
         'image-test-runner',
+        'blackfire-downloads',
         'base-app_ubuntu-22-04',
         'base-app_ubuntu-22-04_publish',
         'base_alpine',
@@ -106,7 +107,12 @@ final class GenerateGithubCiCommandTest extends TestCase
         self::assertSame(['toolbox_latest_publish', 'image-test-runner'], $jobs['php_8-4']['needs']);
         self::assertSame('base_ubuntu-22-04_publish', $jobs['base-app_ubuntu-22-04']['needs']);
         self::assertSame('php_8-5-alpine_publish', $jobs['php-nginx_8-5-alpine']['needs']);
-        self::assertSame('php-nginx_8-5-alpine_publish', $jobs['php-nginx-dev_8-5-alpine']['needs']);
+        // the images that install Blackfire also wait for its files
+        self::assertSame(['php-nginx_8-5-alpine_publish', 'blackfire-downloads'], $jobs['php-nginx-dev_8-5-alpine']['needs']);
+        self::assertSame(
+            "cli/linux/amd64\ncli/linux/arm64\nprobe/php/alpine/amd64/85\nprobe/php/alpine/arm64/85",
+            $jobs['blackfire-downloads']['steps'][0]['env']['BLACKFIRE_FILES'],
+        );
     }
 
     public function testParentImagesArePassedOnBetweenJobs(): void

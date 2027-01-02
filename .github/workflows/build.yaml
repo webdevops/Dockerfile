@@ -760,6 +760,64 @@ jobs:
           overwrite: true
           compression-level: 0
           if-no-files-found: error
+  blackfire-downloads:
+    name: 'Download Blackfire'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      -
+        name: 'Download the Blackfire files'
+        env:
+          BLACKFIRE_PATH: .ci-blackfire
+          BLACKFIRE_FILES: |-
+            cli/linux/amd64
+            cli/linux/arm64
+            probe/php/alpine/amd64/82
+            probe/php/alpine/amd64/83
+            probe/php/alpine/amd64/84
+            probe/php/alpine/amd64/85
+            probe/php/alpine/amd64/86-zts
+            probe/php/alpine/arm64/82
+            probe/php/alpine/arm64/83
+            probe/php/alpine/arm64/84
+            probe/php/alpine/arm64/85
+            probe/php/alpine/arm64/86-zts
+            probe/php/linux/amd64/82
+            probe/php/linux/amd64/83
+            probe/php/linux/amd64/84
+            probe/php/linux/amd64/85
+            probe/php/linux/amd64/86-zts
+            probe/php/linux/arm64/82
+            probe/php/linux/arm64/83
+            probe/php/linux/arm64/84
+            probe/php/linux/arm64/85
+            probe/php/linux/arm64/86-zts
+        run: |-
+          while read -r file; do
+            target="$BLACKFIRE_PATH/$file"
+            mkdir -p "$(dirname "$target")"
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o "$target" "https://blackfire.io/api/v1/releases/$file" \
+                && tar -tzf "$target" > /dev/null; then
+                continue 2
+              fi
+              rm -f "$target"
+              if [[ "$attempt" != 5 ]]; then sleep $((attempt * 30)); fi
+            done
+            echo "::error::Could not download $file from blackfire.io."
+            exit 1
+          done <<< "$BLACKFIRE_FILES"
+      -
+        name: 'Upload the Blackfire files'
+        uses: actions/upload-artifact@v7
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+          retention-days: 1
+          overwrite: true
+          compression-level: 0
+          include-hidden-files: true
+          if-no-files-found: error
   php-apache-dev_8-2:
     strategy:
       fail-fast: false
@@ -777,7 +835,8 @@ jobs:
     needs:
       - php-apache_8-2_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -798,6 +857,16 @@ jobs:
           name: 'docker-parent-php-apache_8-2-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-2
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -813,6 +882,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.2-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -829,7 +899,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.2-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.2=oci-layout://.ci-oci-image/php-apache_8-2:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.2=oci-layout://.ci-oci-image/php-apache_8-2:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -886,7 +958,8 @@ jobs:
     needs:
       - php-apache_8-2-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -907,6 +980,16 @@ jobs:
           name: 'docker-parent-php-apache_8-2-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-2-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -922,6 +1005,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.2-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -938,7 +1022,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.2-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.2-alpine=oci-layout://.ci-oci-image/php-apache_8-2-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.2-alpine=oci-layout://.ci-oci-image/php-apache_8-2-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -1069,7 +1155,8 @@ jobs:
     needs:
       - php-apache_8-3_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1090,6 +1177,16 @@ jobs:
           name: 'docker-parent-php-apache_8-3-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-3
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -1105,6 +1202,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.3-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -1121,7 +1219,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.3-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.3=oci-layout://.ci-oci-image/php-apache_8-3:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.3=oci-layout://.ci-oci-image/php-apache_8-3:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -1178,7 +1278,8 @@ jobs:
     needs:
       - php-apache_8-3-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1199,6 +1300,16 @@ jobs:
           name: 'docker-parent-php-apache_8-3-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-3-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -1214,6 +1325,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.3-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -1230,7 +1342,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.3-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.3-alpine=oci-layout://.ci-oci-image/php-apache_8-3-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.3-alpine=oci-layout://.ci-oci-image/php-apache_8-3-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -1361,7 +1475,8 @@ jobs:
     needs:
       - php-apache_8-4_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1382,6 +1497,16 @@ jobs:
           name: 'docker-parent-php-apache_8-4-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-4
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -1397,6 +1522,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.4-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -1413,7 +1539,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.4-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.4=oci-layout://.ci-oci-image/php-apache_8-4:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.4=oci-layout://.ci-oci-image/php-apache_8-4:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -1470,7 +1598,8 @@ jobs:
     needs:
       - php-apache_8-4-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1491,6 +1620,16 @@ jobs:
           name: 'docker-parent-php-apache_8-4-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-4-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -1506,6 +1645,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.4-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -1522,7 +1662,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.4-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.4-alpine=oci-layout://.ci-oci-image/php-apache_8-4-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.4-alpine=oci-layout://.ci-oci-image/php-apache_8-4-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -1653,7 +1795,8 @@ jobs:
     needs:
       - php-apache_8-5_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1674,6 +1817,16 @@ jobs:
           name: 'docker-parent-php-apache_8-5-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-5
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -1689,6 +1842,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.5-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -1705,7 +1859,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.5-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.5=oci-layout://.ci-oci-image/php-apache_8-5:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.5=oci-layout://.ci-oci-image/php-apache_8-5:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -1762,7 +1918,8 @@ jobs:
     needs:
       - php-apache_8-5-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1783,6 +1940,16 @@ jobs:
           name: 'docker-parent-php-apache_8-5-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-5-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -1798,6 +1965,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.5-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -1814,7 +1982,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.5-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.5-alpine=oci-layout://.ci-oci-image/php-apache_8-5-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.5-alpine=oci-layout://.ci-oci-image/php-apache_8-5-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -1945,7 +2115,8 @@ jobs:
     needs:
       - php-apache_8-6_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1966,6 +2137,16 @@ jobs:
           name: 'docker-parent-php-apache_8-6-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-6
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -1981,6 +2162,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.6-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -1997,7 +2179,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.6-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.6=oci-layout://.ci-oci-image/php-apache_8-6:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.6=oci-layout://.ci-oci-image/php-apache_8-6:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -2054,7 +2238,8 @@ jobs:
     needs:
       - php-apache_8-6-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -2075,6 +2260,16 @@ jobs:
           name: 'docker-parent-php-apache_8-6-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-apache_8-6-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -2090,6 +2285,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.6-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -2106,7 +2302,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-apache-dev:8.6-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-apache:8.6-alpine=oci-layout://.ci-oci-image/php-apache_8-6-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-apache:8.6-alpine=oci-layout://.ci-oci-image/php-apache_8-6-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -3957,7 +4155,8 @@ jobs:
     needs:
       - php_8-2_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -3978,6 +4177,16 @@ jobs:
           name: 'docker-parent-php_8-2-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-2
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -3993,6 +4202,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.2-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -4009,7 +4219,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.2-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.2=oci-layout://.ci-oci-image/php_8-2:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.2=oci-layout://.ci-oci-image/php_8-2:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -4066,7 +4278,8 @@ jobs:
     needs:
       - php_8-2-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4087,6 +4300,16 @@ jobs:
           name: 'docker-parent-php_8-2-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-2-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -4102,6 +4325,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.2-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -4118,7 +4342,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.2-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.2-alpine=oci-layout://.ci-oci-image/php_8-2-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.2-alpine=oci-layout://.ci-oci-image/php_8-2-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -4249,7 +4475,8 @@ jobs:
     needs:
       - php_8-3_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4270,6 +4497,16 @@ jobs:
           name: 'docker-parent-php_8-3-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-3
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -4285,6 +4522,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.3-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -4301,7 +4539,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.3-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.3=oci-layout://.ci-oci-image/php_8-3:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.3=oci-layout://.ci-oci-image/php_8-3:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -4358,7 +4598,8 @@ jobs:
     needs:
       - php_8-3-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4379,6 +4620,16 @@ jobs:
           name: 'docker-parent-php_8-3-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-3-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -4394,6 +4645,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.3-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -4410,7 +4662,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.3-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.3-alpine=oci-layout://.ci-oci-image/php_8-3-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.3-alpine=oci-layout://.ci-oci-image/php_8-3-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -4541,7 +4795,8 @@ jobs:
     needs:
       - php_8-4_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4562,6 +4817,16 @@ jobs:
           name: 'docker-parent-php_8-4-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-4
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -4577,6 +4842,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.4-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -4593,7 +4859,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.4-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.4=oci-layout://.ci-oci-image/php_8-4:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.4=oci-layout://.ci-oci-image/php_8-4:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -4650,7 +4918,8 @@ jobs:
     needs:
       - php_8-4-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4671,6 +4940,16 @@ jobs:
           name: 'docker-parent-php_8-4-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-4-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -4686,6 +4965,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.4-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -4702,7 +4982,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.4-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.4-alpine=oci-layout://.ci-oci-image/php_8-4-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.4-alpine=oci-layout://.ci-oci-image/php_8-4-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -4833,7 +5115,8 @@ jobs:
     needs:
       - php_8-5_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4854,6 +5137,16 @@ jobs:
           name: 'docker-parent-php_8-5-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-5
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -4869,6 +5162,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.5-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -4885,7 +5179,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.5-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.5=oci-layout://.ci-oci-image/php_8-5:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.5=oci-layout://.ci-oci-image/php_8-5:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -4942,7 +5238,8 @@ jobs:
     needs:
       - php_8-5-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4963,6 +5260,16 @@ jobs:
           name: 'docker-parent-php_8-5-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-5-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -4978,6 +5285,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.5-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -4994,7 +5302,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.5-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.5-alpine=oci-layout://.ci-oci-image/php_8-5-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.5-alpine=oci-layout://.ci-oci-image/php_8-5-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -5125,7 +5435,8 @@ jobs:
     needs:
       - php_8-6_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5146,6 +5457,16 @@ jobs:
           name: 'docker-parent-php_8-6-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-6
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -5161,6 +5482,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.6-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -5177,7 +5499,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.6-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.6=oci-layout://.ci-oci-image/php_8-6:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.6=oci-layout://.ci-oci-image/php_8-6:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -5234,7 +5558,8 @@ jobs:
     needs:
       - php_8-6-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5255,6 +5580,16 @@ jobs:
           name: 'docker-parent-php_8-6-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php_8-6-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -5270,6 +5605,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.6-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -5286,7 +5622,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-dev:8.6-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php:8.6-alpine=oci-layout://.ci-oci-image/php_8-6-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php:8.6-alpine=oci-layout://.ci-oci-image/php_8-6-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -5417,7 +5755,8 @@ jobs:
     needs:
       - php-nginx_8-2_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5438,6 +5777,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-2-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-2
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -5453,6 +5802,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.2-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -5469,7 +5819,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.2-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.2=oci-layout://.ci-oci-image/php-nginx_8-2:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.2=oci-layout://.ci-oci-image/php-nginx_8-2:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -5526,7 +5878,8 @@ jobs:
     needs:
       - php-nginx_8-2-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5547,6 +5900,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-2-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-2-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -5562,6 +5925,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.2-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -5578,7 +5942,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.2-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.2-alpine=oci-layout://.ci-oci-image/php-nginx_8-2-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.2-alpine=oci-layout://.ci-oci-image/php-nginx_8-2-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -5709,7 +6075,8 @@ jobs:
     needs:
       - php-nginx_8-3_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5730,6 +6097,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-3-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-3
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -5745,6 +6122,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.3-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -5761,7 +6139,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.3-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.3=oci-layout://.ci-oci-image/php-nginx_8-3:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.3=oci-layout://.ci-oci-image/php-nginx_8-3:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -5818,7 +6198,8 @@ jobs:
     needs:
       - php-nginx_8-3-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5839,6 +6220,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-3-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-3-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -5854,6 +6245,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.3-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -5870,7 +6262,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.3-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.3-alpine=oci-layout://.ci-oci-image/php-nginx_8-3-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.3-alpine=oci-layout://.ci-oci-image/php-nginx_8-3-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -6001,7 +6395,8 @@ jobs:
     needs:
       - php-nginx_8-4_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6022,6 +6417,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-4-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-4
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -6037,6 +6442,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.4-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -6053,7 +6459,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.4-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.4=oci-layout://.ci-oci-image/php-nginx_8-4:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.4=oci-layout://.ci-oci-image/php-nginx_8-4:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -6110,7 +6518,8 @@ jobs:
     needs:
       - php-nginx_8-4-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6131,6 +6540,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-4-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-4-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -6146,6 +6565,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.4-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -6162,7 +6582,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.4-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.4-alpine=oci-layout://.ci-oci-image/php-nginx_8-4-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.4-alpine=oci-layout://.ci-oci-image/php-nginx_8-4-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -6293,7 +6715,8 @@ jobs:
     needs:
       - php-nginx_8-5_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6314,6 +6737,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-5-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-5
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -6329,6 +6762,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.5-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -6345,7 +6779,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.5-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.5=oci-layout://.ci-oci-image/php-nginx_8-5:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.5=oci-layout://.ci-oci-image/php-nginx_8-5:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -6402,7 +6838,8 @@ jobs:
     needs:
       - php-nginx_8-5-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6423,6 +6860,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-5-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-5-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -6438,6 +6885,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.5-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -6454,7 +6902,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.5-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.5-alpine=oci-layout://.ci-oci-image/php-nginx_8-5-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.5-alpine=oci-layout://.ci-oci-image/php-nginx_8-5-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -6585,7 +7035,8 @@ jobs:
     needs:
       - php-nginx_8-6_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6606,6 +7057,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-6-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-6
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -6621,6 +7082,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.6-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -6637,7 +7099,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.6-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.6=oci-layout://.ci-oci-image/php-nginx_8-6:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.6=oci-layout://.ci-oci-image/php-nginx_8-6:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
@@ -6694,7 +7158,8 @@ jobs:
     needs:
       - php-nginx_8-6-alpine_publish
       - image-test-runner
-    if: '${{ !failure() && !cancelled() }}'
+      - blackfire-downloads
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6715,6 +7180,16 @@ jobs:
           name: 'docker-parent-php-nginx_8-6-alpine-${{ matrix.arch }}'
           path: .ci-oci-image/php-nginx_8-6-alpine
       -
+        name: 'Create the directory of the Blackfire files'
+        run: 'mkdir -p .ci-blackfire'
+      -
+        name: 'Download the Blackfire files'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: blackfire-downloads
+          path: .ci-blackfire
+      -
         name: 'Build (load locally)'
         if: "${{ github.ref == 'refs/heads/master' }}"
         uses: docker/build-push-action@v7
@@ -6730,6 +7205,7 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.6-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
+          build-contexts: blackfire=.ci-blackfire
       -
         name: 'Build (load locally, from parent artifact)'
         if: "${{ github.ref != 'refs/heads/master' }}"
@@ -6746,7 +7222,9 @@ jobs:
           cache-to: 'type=gha,scope=webdevops/php-nginx-dev:8.6-alpine-${{ matrix.arch }},mode=max'
           build-args: 'TARGETARCH=${{ matrix.arch }}'
           secret-envs: COMPOSER_AUTH=COMPOSER_AUTH
-          build-contexts: 'webdevops/php-nginx:8.6-alpine=oci-layout://.ci-oci-image/php-nginx_8-6-alpine:ci-parent-image'
+          build-contexts: |-
+            webdevops/php-nginx:8.6-alpine=oci-layout://.ci-oci-image/php-nginx_8-6-alpine:ci-parent-image
+            blackfire=.ci-blackfire
       -
         name: 'Download the image test runner'
         id: download-image-test-runner
