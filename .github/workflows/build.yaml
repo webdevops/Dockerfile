@@ -813,6 +813,7 @@ jobs:
             probe/php/linux/arm64/86
             probe/php/linux/arm64/86-zts
         run: |-
+          failed=0
           while read -r file; do
             target="$BLACKFIRE_PATH/$file"
             mkdir -p "$(dirname "$target")"
@@ -824,8 +825,10 @@ jobs:
               rm -f "$target"
               if [[ "$attempt" != 5 ]]; then sleep $((attempt * 30)); fi
             done
-            echo "::warning::Could not download $file from blackfire.io. The image builds download it themselves."
+            echo "::error::Could not download $file from blackfire.io."
+            failed=1
           done <<< "$BLACKFIRE_FILES"
+          exit "$failed"
       -
         name: 'Upload the Blackfire files'
         uses: actions/upload-artifact@v7
@@ -836,7 +839,7 @@ jobs:
           overwrite: true
           compression-level: 0
           include-hidden-files: true
-          if-no-files-found: warn
+          if-no-files-found: error
   php-apache-dev_8-2:
     strategy:
       fail-fast: false

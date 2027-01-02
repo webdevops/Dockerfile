@@ -57,8 +57,9 @@ class GithubJobBuilder
      * passes them on as an artifact. The image jobs give the files to the build as the build context "blackfire", which
      * the Dockerfiles mount (the macro blackfire in template/Dockerfile/images/php.twig).
      *
-     * If a download still fails after some attempts, the job only shows a warning: the image builds download each file
-     * that is not in the build context themselves.
+     * If a download still fails after some attempts, the job fails, and the image jobs that install Blackfire do not
+     * start: one failed job instead of many image builds that each try blackfire.io again. The download in the
+     * Dockerfiles is for builds without the build context, for example a local build.
      */
     public const string BLACKFIRE_JOB = 'blackfire-downloads';
 
@@ -70,9 +71,10 @@ class GithubJobBuilder
 
     /**
      * An attempt at blackfire.io can fail for some minutes: try each file 5 times and wait longer after each attempt.
-     * tar checks that the file is a complete archive.
+     * tar checks that the file is a complete archive. Try all files before the job fails, to show all failed files.
      */
     private const string BLACKFIRE_DOWNLOAD = <<<'BASH'
+        failed=0
         while read -r file; do
           target="$BLACKFIRE_PATH/$file"
           mkdir -p "$(dirname "$target")"
@@ -84,8 +86,10 @@ class GithubJobBuilder
             rm -f "$target"
             if [[ "$attempt" != 5 ]]; then sleep $((attempt * 30)); fi
           done
-          echo "::warning::Could not download $file from blackfire.io. The image builds download it themselves."
+          echo "::error::Could not download $file from blackfire.io."
+          failed=1
         done <<< "$BLACKFIRE_FILES"
+        exit "$failed"
         BASH;
 
     /**
@@ -666,6 +670,7 @@ class GithubJobBuilder
             [
                 'name' => 'Download the Blackfire files',
                 'uses' => self::DOWNLOAD_ARTIFACT_ACTION,
+                // If the download of the artifact fails, the build downloads the files from blackfire.io.
                 'continue-on-error' => true,
                 'with' => [
                     'name' => self::BLACKFIRE_JOB,
@@ -746,8 +751,7 @@ class GithubJobBuilder
                         'compression-level' => 0,
                         // BLACKFIRE_PATH starts with a dot, and upload-artifact ignores hidden files by default.
                         'include-hidden-files' => true,
-                        // If no download worked, the image builds download the files themselves.
-                        'if-no-files-found' => 'warn',
+                        'if-no-files-found' => 'error',
                     ],
                 ],
             ],
