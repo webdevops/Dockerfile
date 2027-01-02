@@ -40,6 +40,13 @@ class GithubJobBuilder
      */
     private const string ARCH_SUFFIX = '-${{ matrix.arch }}';
 
+    /**
+     * The actions that pass files on between the jobs of a run
+     */
+    private const string UPLOAD_ARTIFACT_ACTION = 'actions/upload-artifact@v7';
+
+    private const string DOWNLOAD_ARTIFACT_ACTION = 'actions/download-artifact@v8';
+
     public const string IMAGE_TEST_RUNNER_JOB = 'image-test-runner';
 
     public const string DOCKER_HUB_JOB = 'dockerhub-description';
@@ -202,20 +209,15 @@ class GithubJobBuilder
         $imageTests = $this->imageTests($node);
 
         $jobId = GithubJobBuilder::toJobId($node['name']);
-        $hasParent = (bool)($node['parent'] ?? null);
         $imageDependencies = $this->imageDependencies($node);
         $hasImageDependencies = $imageDependencies !== [];
         $hasChildren = !empty($node['hasChildren']);
-        $parentJobId = $hasParent ? GithubJobBuilder::toJobId($node['parent']) : null;
-        $needs = $hasParent ? $parentJobId . '_publish' : 'validate-automation';
         $blackfire = !empty($node['blackfire']);
-        if ($imageTests !== null || $blackfire) {
-            $needs = array_values(array_filter([
-                $needs,
-                $imageTests !== null ? self::IMAGE_TEST_RUNNER_JOB : null,
-                $blackfire ? self::BLACKFIRE_JOB : null,
-            ]));
-        }
+        $needs = $this->needs($node, $imageTests !== null, $blackfire);
+        // The export must use the same build contexts as the tested build, see "Export image (OCI layout)"
+        $exportContexts = $hasImageDependencies || $blackfire
+            ? ['build-contexts' => $this->buildContexts($imageDependencies, $blackfire)]
+            : [];
 
         $pushTags = [];
         $pushTags[] = '-t "' . $node['id'] . '"';
@@ -316,14 +318,14 @@ class GithubJobBuilder
                                     // silently re-resolves FROM/COPY --from references against the
                                     // published registry images and the exported artifact no
                                     // longer reflects the tested result.
-                                    $hasImageDependencies || $blackfire ? ['build-contexts' => $this->buildContexts($imageDependencies, $blackfire)] : [],
+                                    $exportContexts,
                                     ['outputs' => 'type=oci,tar=false,name=' . self::PARENT_OCI_TAG . ',dest=' . $this->getCiImagePath($node['id'])],
                                 ),
                             ] : null,
                             $hasChildren ? [
                                 'name' => 'Upload image (OCI layout)',
                                 'if' => '${{ github.ref != \'refs/heads/master\' }}',
-                                'uses' => 'actions/upload-artifact@v7',
+                                'uses' => self::UPLOAD_ARTIFACT_ACTION,
                                 'with' => [
                                     'name' => $this->getCiImageArtifactName($node['id']),
                                     'path' => $this->getCiImagePath($node['id']),
@@ -376,6 +378,27 @@ class GithubJobBuilder
                 ],
             ],
         ];
+    }
+
+    /**
+     * The jobs that the image job of $node waits for: the publish job of its parent, or the validation for an image
+     * without a parent, and the jobs that pass on the image test runner and the files of Blackfire.
+     *
+     * @param array<string, mixed> $node
+     * @return string|list<string>
+     */
+    private function needs(array $node, bool $imageTests, bool $blackfire): string|array
+    {
+        $needs = empty($node['parent']) ? 'validate-automation' : GithubJobBuilder::toJobId($node['parent']) . '_publish';
+        if (!$imageTests && !$blackfire) {
+            return $needs;
+        }
+
+        return array_values(array_filter([
+            $needs,
+            $imageTests ? self::IMAGE_TEST_RUNNER_JOB : null,
+            $blackfire ? self::BLACKFIRE_JOB : null,
+        ]));
     }
 
     public static function toJobId(string $name): string
@@ -508,7 +531,7 @@ class GithubJobBuilder
         return array_map(fn (string $imageId): array => [
             'name' => 'Download parent image (OCI layout): ' . $imageId,
             'if' => '${{ github.ref != \'refs/heads/master\' }}',
-            'uses' => 'actions/download-artifact@v8',
+            'uses' => self::DOWNLOAD_ARTIFACT_ACTION,
             'with' => [
                 'name' => $this->getCiImageArtifactName($imageId),
                 'path' => $this->getCiImagePath($imageId),
@@ -597,7 +620,7 @@ class GithubJobBuilder
             [
                 'name' => 'Download the image test runner',
                 'id' => 'download-image-test-runner',
-                'uses' => 'actions/download-artifact@v8',
+                'uses' => self::DOWNLOAD_ARTIFACT_ACTION,
                 'continue-on-error' => true,
                 'with' => [
                     'name' => $this->imageTestRunnerName(),
@@ -642,7 +665,7 @@ class GithubJobBuilder
             ],
             [
                 'name' => 'Download the Blackfire files',
-                'uses' => 'actions/download-artifact@v8',
+                'uses' => self::DOWNLOAD_ARTIFACT_ACTION,
                 'continue-on-error' => true,
                 'with' => [
                     'name' => self::BLACKFIRE_JOB,
@@ -712,7 +735,7 @@ class GithubJobBuilder
                 ],
                 [
                     'name' => 'Upload the Blackfire files',
-                    'uses' => 'actions/upload-artifact@v7',
+                    'uses' => self::UPLOAD_ARTIFACT_ACTION,
                     'with' => [
                         'name' => self::BLACKFIRE_JOB,
                         'path' => self::BLACKFIRE_PATH,
@@ -774,7 +797,7 @@ class GithubJobBuilder
                 [
                     'name' => 'Upload the image test runner',
                     'if' => '${{ steps.build-image-test-runner.outcome == \'success\' }}',
-                    'uses' => 'actions/upload-artifact@v7',
+                    'uses' => self::UPLOAD_ARTIFACT_ACTION,
                     'continue-on-error' => true,
                     'with' => [
                         'name' => $this->imageTestRunnerName(),

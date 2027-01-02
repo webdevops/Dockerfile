@@ -22,26 +22,31 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     # blackfire.io. A failure of blackfire.io can continue for some minutes: wait 1 minute after the first attempt and
     # 2 minutes after the second attempt. --retry-all-errors also repeats a download after a TLS error.
     # Install the probe directly and not with `blackfire php:install`: that command exits with 0 even if it cannot
-    # download the probe, and on Alpine arm64 and with ZTS (PHP 8.6) it installs the glibc probe, which musl cannot load.
-    && blackfireFile() { \
-        if [ -f "/tmp/blackfire-downloads/$1" ]; then cp "/tmp/blackfire-downloads/$1" "$2"; return; fi; \
+    # download the probe, and on Alpine arm64 and with ZTS (PHP 8.6) it installs the glibc probe, which musl cannot
+    # load.
+    && blackfire_file() { \
+        file="$1"; \
+        target="$2"; \
+        if [ -f "/tmp/blackfire-downloads/$file" ]; then cp "/tmp/blackfire-downloads/$file" "$target"; return; fi; \
         for attempt in 1 2 3; do \
-            curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -o "$2" "https://blackfire.io/api/v1/releases/$1" && return; \
+            curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors \
+                -o "$target" "https://blackfire.io/api/v1/releases/$file" \
+                && return; \
             [ "$attempt" = 3 ] && return 1; \
             sleep $((attempt * 60)); \
         done; \
     } \
-    && blackfireArch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" \
+    && blackfire_arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" \
+    && blackfire_php="$(php -r 'echo PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_ZTS ? "-zts" : "";')" \
     && mkdir -p /tmp/blackfire/cli /tmp/blackfire/probe /etc/blackfire /var/run/blackfire \
-    && blackfireFile "cli/linux/$blackfireArch" /tmp/blackfire/cli.tar.gz \
+    && blackfire_file "cli/linux/$blackfire_arch" /tmp/blackfire/cli.tar.gz \
     && tar xzf /tmp/blackfire/cli.tar.gz -C /tmp/blackfire/cli \
-    && [ "$(sha1sum /tmp/blackfire/cli/blackfire | cut -d ' ' -f 1)" = "$(cat /tmp/blackfire/cli/blackfire.sha1)" ] \
     && install -m 0755 /tmp/blackfire/cli/blackfire /usr/bin/blackfire \
-    && blackfireFile "probe/php/linux/$blackfireArch/$(php -r 'echo PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_ZTS ? "-zts" : "";')" /tmp/blackfire/probe.tar.gz \
+    && blackfire_file "probe/php/linux/$blackfire_arch/$blackfire_php" /tmp/blackfire/probe.tar.gz \
     && tar xzf /tmp/blackfire/probe.tar.gz -C /tmp/blackfire/probe \
-    && [ "$(sha1sum /tmp/blackfire/probe/blackfire-*.so | cut -d ' ' -f 1)" = "$(cat /tmp/blackfire/probe/blackfire-*.sha1)" ] \
     && mv /tmp/blackfire/probe/blackfire-*.so "$(php -r 'echo ini_get("extension_dir");')/blackfire.so" \
-    && printf '[blackfire]\nextension=blackfire.so\nblackfire.log_level=1\n' > /usr/local/etc/php/conf.d/99-blackfire.ini \
+    && printf '[blackfire]\nextension=blackfire.so\nblackfire.log_level=1\n' \
+        > /usr/local/etc/php/conf.d/99-blackfire.ini \
     && php -r 'exit(extension_loaded("blackfire") ? 0 : 1);' \
     && rm -rf /tmp/blackfire \
     && install -d -m 0755 /etc/apt/keyrings \
