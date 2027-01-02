@@ -12,6 +12,7 @@ use Webdevops\Build\ImageTests\Checks\EntrypointChecks;
 use Webdevops\Build\ImageTests\Checks\HealthcheckChecks;
 use Webdevops\Build\ImageTests\Checks\NginxChecks;
 use Webdevops\Build\ImageTests\Checks\NginxEnvironmentChecks;
+use Webdevops\Build\ImageTests\Checks\NginxServiceLogChecks;
 use Webdevops\Build\ImageTests\Checks\PhpEnvironmentChecks;
 use Webdevops\Build\ImageTests\Checks\PhpFpmChecks;
 use Webdevops\Build\ImageTests\Checks\PhpFpmEnvironmentChecks;
@@ -44,6 +45,7 @@ final class PhpNginxTest extends ImageTestCase
     use PhpFpmEnvironmentChecks;
     use WebEnvironmentChecks;
     use NginxEnvironmentChecks;
+    use NginxServiceLogChecks;
     use PhpWebEnvironmentChecks;
 
     protected const array SERVICES = ['cron', 'nginx', 'php-fpm', 'syslog'];
