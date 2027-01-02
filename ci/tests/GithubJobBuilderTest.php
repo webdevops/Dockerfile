@@ -324,6 +324,11 @@ final class GithubJobBuilderTest extends TestCase
         $steps = $this->steps($jobs);
 
         self::assertSame(['toolbox_latest_publish', 'image-test-runner', 'blackfire-downloads'], $jobs['base_alpine']['needs']);
+        self::assertSame(
+            "\${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}",
+            $jobs['base_alpine']['if'],
+            'a Blackfire job that timed out is cancelled, and !failure() does not stop the image jobs',
+        );
         self::assertSame('mkdir -p .ci-blackfire', $steps['Create the directory of the Blackfire files']['run']);
         self::assertSame(['name' => 'blackfire-downloads', 'path' => '.ci-blackfire'], $steps['Download the Blackfire files']['with']);
         self::assertTrue($steps['Download the Blackfire files']['continue-on-error'], 'without the files, the build downloads them itself');
@@ -339,6 +344,7 @@ final class GithubJobBuilderTest extends TestCase
         $jobs = $this->jobs();
 
         self::assertNotContains('blackfire-downloads', $jobs['base_alpine']['needs']);
+        self::assertSame('${{ !failure() && !cancelled() }}', $jobs['base_alpine']['if']);
         self::assertArrayNotHasKey('Download the Blackfire files', $this->steps($jobs));
         self::assertArrayNotHasKey('build-contexts', $this->steps($jobs)['Build (load locally)']['with']);
     }
@@ -397,7 +403,7 @@ final class GithubJobBuilderTest extends TestCase
 
     public function testBlackfireJobFailsIfAFileCannotBeDownloaded(): void
     {
-        $job = new GithubJobBuilder(self::ROOT)->getBlackfireDownloadConfig(['cli/linux/amd64', 'probe/php/linux/amd64/84']);
+        $job = new GithubJobBuilder(self::ROOT)->getBlackfireDownloadConfig(['cli/linux/amd64', 'probe/php/linux/amd64/84', 'probe/php/linux/amd64/85']);
         $download = $this->steps(['job' => $job], 'job')['Download the Blackfire files'];
         $directory = sys_get_temp_dir() . '/blackfire-download-test-' . getmypid();
         mkdir($directory . '/bin', 0700, true);
@@ -427,7 +433,8 @@ final class GithubJobBuilderTest extends TestCase
             self::assertSame(1, $exitCode, $output);
             self::assertStringContainsString('::error::Could not download probe/php/linux/amd64/84 from blackfire.io', $output);
             self::assertStringNotContainsString('cli/linux/amd64', $output, 'the CLI was downloaded');
-            self::assertFileExists($directory . '/.ci-blackfire/cli/linux/amd64', 'the job tries all files before it fails');
+            self::assertFileExists($directory . '/.ci-blackfire/cli/linux/amd64');
+            self::assertStringNotContainsString('probe/php/linux/amd64/85', $output, 'the job stops at the first file that fails, before its timeout');
         } finally {
             exec('rm -rf ' . escapeshellarg($directory));
         }

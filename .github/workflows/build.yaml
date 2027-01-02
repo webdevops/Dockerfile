@@ -813,7 +813,6 @@ jobs:
             probe/php/linux/arm64/86
             probe/php/linux/arm64/86-zts
         run: |-
-          failed=0
           while read -r file; do
             target="$BLACKFIRE_PATH/$file"
             mkdir -p "$(dirname "$target")"
@@ -826,9 +825,8 @@ jobs:
               if [[ "$attempt" != 5 ]]; then sleep $((attempt * 30)); fi
             done
             echo "::error::Could not download $file from blackfire.io."
-            failed=1
+            exit 1
           done <<< "$BLACKFIRE_FILES"
-          exit "$failed"
       -
         name: 'Upload the Blackfire files'
         uses: actions/upload-artifact@v7
@@ -858,7 +856,7 @@ jobs:
       - php-apache_8-2_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -981,7 +979,7 @@ jobs:
       - php-apache_8-2-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1178,7 +1176,7 @@ jobs:
       - php-apache_8-3_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1301,7 +1299,7 @@ jobs:
       - php-apache_8-3-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1498,7 +1496,7 @@ jobs:
       - php-apache_8-4_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1621,7 +1619,7 @@ jobs:
       - php-apache_8-4-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1818,7 +1816,7 @@ jobs:
       - php-apache_8-5_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -1941,7 +1939,7 @@ jobs:
       - php-apache_8-5-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -2138,7 +2136,7 @@ jobs:
       - php-apache_8-6_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -2261,7 +2259,7 @@ jobs:
       - php-apache_8-6-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4178,7 +4176,7 @@ jobs:
       - php_8-2_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4301,7 +4299,7 @@ jobs:
       - php_8-2-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4498,7 +4496,7 @@ jobs:
       - php_8-3_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4621,7 +4619,7 @@ jobs:
       - php_8-3-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4818,7 +4816,7 @@ jobs:
       - php_8-4_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -4941,7 +4939,7 @@ jobs:
       - php_8-4-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5138,7 +5136,7 @@ jobs:
       - php_8-5_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5261,7 +5259,7 @@ jobs:
       - php_8-5-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5458,7 +5456,7 @@ jobs:
       - php_8-6_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5581,7 +5579,7 @@ jobs:
       - php_8-6-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5778,7 +5776,7 @@ jobs:
       - php-nginx_8-2_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -5901,7 +5899,7 @@ jobs:
       - php-nginx_8-2-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6098,7 +6096,7 @@ jobs:
       - php-nginx_8-3_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6221,7 +6219,7 @@ jobs:
       - php-nginx_8-3-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6418,7 +6416,7 @@ jobs:
       - php-nginx_8-4_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6541,7 +6539,7 @@ jobs:
       - php-nginx_8-4-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6738,7 +6736,7 @@ jobs:
       - php-nginx_8-5_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -6861,7 +6859,7 @@ jobs:
       - php-nginx_8-5-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -7058,7 +7056,7 @@ jobs:
       - php-nginx_8-6_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:
@@ -7181,7 +7179,7 @@ jobs:
       - php-nginx_8-6-alpine_publish
       - image-test-runner
       - blackfire-downloads
-    if: '${{ !failure() && !cancelled() }}'
+    if: "${{ !failure() && !cancelled() && needs.blackfire-downloads.result == 'success' }}"
     runs-on: '${{ matrix.runner }}'
     timeout-minutes: 30
     permissions:

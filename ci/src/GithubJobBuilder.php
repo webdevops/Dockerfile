@@ -71,10 +71,10 @@ class GithubJobBuilder
 
     /**
      * An attempt at blackfire.io can fail for some minutes: try each file 5 times and wait longer after each attempt.
-     * tar checks that the file is a complete archive. Try all files before the job fails, to show all failed files.
+     * tar checks that the file is a complete archive. Stop at the first file that fails: if blackfire.io is down, the
+     * other files fail too, and the job must fail before its timeout, see condition().
      */
     private const string BLACKFIRE_DOWNLOAD = <<<'BASH'
-        failed=0
         while read -r file; do
           target="$BLACKFIRE_PATH/$file"
           mkdir -p "$(dirname "$target")"
@@ -87,9 +87,8 @@ class GithubJobBuilder
             if [[ "$attempt" != 5 ]]; then sleep $((attempt * 30)); fi
           done
           echo "::error::Could not download $file from blackfire.io."
-          failed=1
+          exit 1
         done <<< "$BLACKFIRE_FILES"
-        exit "$failed"
         BASH;
 
     /**
@@ -248,8 +247,7 @@ class GithubJobBuilder
                 ],
                 'name' => $node['name'] . ' (${{ matrix.arch }})',
                 'needs' => $needs,
-                // even run if previous job skipped
-                'if' => '${{ !failure() && !cancelled() }}',
+                'if' => $this->condition($blackfire),
                 // The steps run on the runner itself, not in a container: the runner images for amd64 and arm64 have
                 // Docker, Buildx, git and make.
                 'runs-on' => '${{ matrix.runner }}',
@@ -403,6 +401,17 @@ class GithubJobBuilder
             $imageTests ? self::IMAGE_TEST_RUNNER_JOB : null,
             $blackfire ? self::BLACKFIRE_JOB : null,
         ]));
+    }
+
+    /**
+     * Run the image job even if the jobs that it needs were skipped. An image that installs Blackfire needs the files of
+     * BLACKFIRE_JOB: if that job timed out, it is cancelled, and !failure() does not stop the image job.
+     */
+    private function condition(bool $blackfire): string
+    {
+        return $blackfire
+            ? "\${{ !failure() && !cancelled() && needs." . self::BLACKFIRE_JOB . ".result == 'success' }}"
+            : '${{ !failure() && !cancelled() }}';
     }
 
     public static function toJobId(string $name): string
