@@ -835,6 +835,7 @@ jobs:
           retention-days: 1
           overwrite: true
           compression-level: 0
+          include-hidden-files: true
           if-no-files-found: warn
   php-apache-dev_8-2:
     strategy:

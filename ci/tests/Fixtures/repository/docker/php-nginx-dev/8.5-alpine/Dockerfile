@@ -7,5 +7,5 @@ FROM scratch AS blackfire
 
 FROM webdevops/php-nginx:8.5-alpine
 
-RUN --mount=type=bind,from=blackfire,target=/tmp/blackfire-downloads \
-    ls /tmp/blackfire-downloads
+RUN --mount=type=bind,from=blackfire,target=/mnt/blackfire-downloads \
+    ls /mnt/blackfire-downloads

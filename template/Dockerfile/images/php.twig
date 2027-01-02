@@ -349,7 +349,8 @@ FROM scratch AS blackfire
 {%- endmacro %}
 
 {% macro blackfireMount() -%}
---mount=type=bind,from=blackfire,target=/tmp/blackfire-downloads
+{# Not in /tmp: docker-image-cleanup deletes /tmp, and it cannot delete the mount point. #}
+--mount=type=bind,from=blackfire,target=/mnt/blackfire-downloads
 {%- endmacro %}
 
 {% macro blackfire(os) -%}
@@ -364,7 +365,7 @@ FROM scratch AS blackfire
     && blackfire_file() { \
         file="$1"; \
         target="$2"; \
-        if [ -f "/tmp/blackfire-downloads/$file" ]; then cp "/tmp/blackfire-downloads/$file" "$target"; return; fi; \
+        if [ -f "/mnt/blackfire-downloads/$file" ]; then cp "/mnt/blackfire-downloads/$file" "$target"; return; fi; \
         for attempt in 1 2 3; do \
             curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors \
                 -o "$target" "https://blackfire.io/api/v1/releases/$file" \

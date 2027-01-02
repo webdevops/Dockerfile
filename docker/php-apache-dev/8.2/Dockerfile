@@ -20,7 +20,7 @@ ENV WEB_NO_CACHE_PATTERN="\.(css|js|gif|png|jpg|svg|json|xml)$"
 COPY conf/ /opt/docker/
 
 RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
-    --mount=type=bind,from=blackfire,target=/tmp/blackfire-downloads \
+    --mount=type=bind,from=blackfire,target=/mnt/blackfire-downloads \
     --mount=type=secret,id=COMPOSER_AUTH,env=COMPOSER_AUTH \
     set -x \
     # Install development environment
@@ -35,7 +35,7 @@ RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin
     && blackfire_file() { \
         file="$1"; \
         target="$2"; \
-        if [ -f "/tmp/blackfire-downloads/$file" ]; then cp "/tmp/blackfire-downloads/$file" "$target"; return; fi; \
+        if [ -f "/mnt/blackfire-downloads/$file" ]; then cp "/mnt/blackfire-downloads/$file" "$target"; return; fi; \
         for attempt in 1 2 3; do \
             curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors \
                 -o "$target" "https://blackfire.io/api/v1/releases/$file" \

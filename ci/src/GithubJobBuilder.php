@@ -744,6 +744,8 @@ class GithubJobBuilder
                         'overwrite' => true,
                         // The files are compressed already.
                         'compression-level' => 0,
+                        // BLACKFIRE_PATH starts with a dot, and upload-artifact ignores hidden files by default.
+                        'include-hidden-files' => true,
                         // If no download worked, the image builds download the files themselves.
                         'if-no-files-found' => 'warn',
                     ],

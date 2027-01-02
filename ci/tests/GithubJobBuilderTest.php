@@ -378,6 +378,10 @@ final class GithubJobBuilderTest extends TestCase
         self::assertSame('blackfire-downloads', $steps['Upload the Blackfire files']['with']['name']);
         self::assertSame('.ci-blackfire', $steps['Upload the Blackfire files']['with']['path']);
         self::assertTrue($steps['Upload the Blackfire files']['with']['overwrite'], 'a rerun replaces the files');
+        self::assertTrue(
+            $steps['Upload the Blackfire files']['with']['include-hidden-files'],
+            'the path of the files starts with a dot, and upload-artifact ignores hidden files by default',
+        );
     }
 
     public function testPublishPushesEveryTagToBothRegistries(): void
