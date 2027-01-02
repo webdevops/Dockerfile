@@ -110,7 +110,7 @@ final class GenerateGithubCiCommandTest extends TestCase
         // the images that install Blackfire also wait for its files
         self::assertSame(['php-nginx_8-5-alpine_publish', 'blackfire-downloads'], $jobs['php-nginx-dev_8-5-alpine']['needs']);
         self::assertSame(
-            "cli/linux/amd64\ncli/linux/arm64\nprobe/php/alpine/amd64/85\nprobe/php/alpine/amd64/85-zts\nprobe/php/alpine/arm64/85\nprobe/php/alpine/arm64/85-zts",
+            "cli/linux/amd64\ncli/linux/arm64\nprobe/php/alpine/amd64/85\nprobe/php/alpine/arm64/85",
             $jobs['blackfire-downloads']['steps'][0]['env']['BLACKFIRE_FILES'],
         );
     }

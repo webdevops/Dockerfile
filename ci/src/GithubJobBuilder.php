@@ -11,6 +11,7 @@ use function array_values;
 use function dirname;
 use function implode;
 use function str_replace;
+use function version_compare;
 
 class GithubJobBuilder
 {
@@ -68,6 +69,11 @@ class GithubJobBuilder
      * https://blackfire.io/api/v1/releases/.
      */
     private const string BLACKFIRE_PATH = '.ci-blackfire';
+
+    /**
+     * The official PHP images are ZTS from this PHP version, on Debian and Alpine: their PHP loads the probe with ZTS.
+     */
+    private const string BLACKFIRE_ZTS_FROM = '8.6';
 
     /**
      * An attempt at blackfire.io can fail for some minutes: try each file 5 times and wait longer after each attempt.
@@ -691,8 +697,9 @@ class GithubJobBuilder
 
     /**
      * The files that BLACKFIRE_JOB downloads for the images that install Blackfire, in the paths of
-     * https://blackfire.io/api/v1/releases/: the CLI and the PHP probes for both architectures. The probes are for the
-     * PHP version of the tag (e.g. "8.4" or "8.4-alpine"), for Alpine or glibc, with and without ZTS.
+     * https://blackfire.io/api/v1/releases/: the CLI and the PHP probes for both architectures. The probe is for the
+     * PHP version of the tag (e.g. "8.4" or "8.4-alpine"), for Alpine or glibc, and with ZTS from BLACKFIRE_ZTS_FROM. If
+     * that rule is wrong for an image, the build of that image downloads its probe from blackfire.io itself.
      *
      * @param iterable<array<string, mixed>> $nodes nodes from FileReader::getInfo()
      * @return list<string>
@@ -713,11 +720,11 @@ class GithubJobBuilder
             }
 
             $os = isset($matches[3]) ? 'alpine' : 'linux';
+            $version = $matches[1] . '.' . $matches[2];
+            $zts = version_compare($version, self::BLACKFIRE_ZTS_FROM, '>=') ? '-zts' : '';
             foreach (self::PLATFORMS as $platform) {
                 $files[] = 'cli/linux/' . $platform['arch'];
-                foreach (['', '-zts'] as $zts) {
-                    $files[] = 'probe/php/' . $os . '/' . $platform['arch'] . '/' . $matches[1] . $matches[2] . $zts;
-                }
+                $files[] = 'probe/php/' . $os . '/' . $platform['arch'] . '/' . $matches[1] . $matches[2] . $zts;
             }
         }
 

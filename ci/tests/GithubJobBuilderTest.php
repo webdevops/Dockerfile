@@ -355,19 +355,21 @@ final class GithubJobBuilderTest extends TestCase
             'cli/linux/amd64',
             'cli/linux/arm64',
             'probe/php/alpine/amd64/85',
-            'probe/php/alpine/amd64/85-zts',
+            'probe/php/alpine/amd64/86-zts',
             'probe/php/alpine/arm64/85',
-            'probe/php/alpine/arm64/85-zts',
+            'probe/php/alpine/arm64/86-zts',
             'probe/php/linux/amd64/84',
-            'probe/php/linux/amd64/84-zts',
+            'probe/php/linux/amd64/86-zts',
             'probe/php/linux/arm64/84',
-            'probe/php/linux/arm64/84-zts',
+            'probe/php/linux/arm64/86-zts',
         ], GithubJobBuilder::blackfireFiles([
             ['id' => 'webdevops/php-dev:8.5-alpine', 'tag' => '8.5-alpine', 'blackfire' => true],
             ['id' => 'webdevops/php-nginx-dev:8.5-alpine', 'tag' => '8.5-alpine', 'blackfire' => true],
             ['id' => 'webdevops/php-dev:8.4', 'tag' => '8.4', 'blackfire' => true],
-            ['id' => 'webdevops/php:8.6', 'tag' => '8.6', 'blackfire' => false],
-        ]));
+            ['id' => 'webdevops/php-dev:8.6', 'tag' => '8.6', 'blackfire' => true],
+            ['id' => 'webdevops/php-dev:8.6-alpine', 'tag' => '8.6-alpine', 'blackfire' => true],
+            ['id' => 'webdevops/php:8.3', 'tag' => '8.3', 'blackfire' => false],
+        ]), 'only the probe that the PHP of the image loads: with ZTS from PHP 8.6');
     }
 
     public function testBlackfireImageWithoutThePhpVersionInTheTagIsAnError(): void
